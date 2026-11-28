@@ -2,6 +2,7 @@ routes:
   vaultwarden:
     hostnames:
       - "vaultwarden.arffornia.com"
+    cloudflareOnly: true # proxied in terraform/dns.tf
     rules:
       - backendRefs:
           - name: vaultwarden

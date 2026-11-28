@@ -2,6 +2,7 @@ routes:
   adminer:
     hostnames:
       - "adminer.arffornia.com"
+    cloudflareOnly: true # proxied in terraform/dns.tf
     rules:
       - backendRefs:
           - name: adminer-service

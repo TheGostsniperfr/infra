@@ -3,6 +3,7 @@ routes:
     hostnames:
       - "coder.arffornia.com"
       - "*.coder.arffornia.com"
+    cloudflareOnly: true # proxied in terraform/dns.tf
     rules:
       - backendRefs:
           - name: coder

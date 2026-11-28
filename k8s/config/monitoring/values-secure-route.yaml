@@ -2,6 +2,7 @@ routes:
   coder:
     hostnames:
       - "grafana.arffornia.com"
+    cloudflareOnly: true # proxied in terraform/dns.tf
     rules:
       - backendRefs:
           - name: kube-prometheus-stack-grafana
