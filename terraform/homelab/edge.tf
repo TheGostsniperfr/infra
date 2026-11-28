@@ -43,7 +43,7 @@ resource "proxmox_virtual_environment_container" "edge" {
   }
 
   memory {
-    dedicated = 1024
+    dedicated = 1536 # Tailscale plus the CrowdSec Local API (dotfiles hosts/edge/crowdsec.nix)
     swap      = 512
   }
 
