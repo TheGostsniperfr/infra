@@ -1018,3 +1018,23 @@ resource "vault_kv_secret_v2" "gitlab_runner" {
     runner_token = var.gitlab_runner_token_var
   })
 }
+
+# -----------------------------------------------------------------------------
+# CrowdSec Secrets
+# -----------------------------------------------------------------------------
+
+# Auto-registration token of the CrowdSec LAPI on the edge LXC. The cluster agents read it
+# from Vault, the edge host gets the same value in its token file by hand
+# (k8s/config/crowdsec/README.md).
+resource "random_password" "crowdsec_registration_token" {
+  length  = 48
+  special = false
+}
+
+resource "vault_kv_secret_v2" "crowdsec_lapi_secret" {
+  mount = vault_mount.kvv2.path
+  name  = "crowdsec/lapi"
+  data_json = jsonencode({
+    registration_token = random_password.crowdsec_registration_token.result
+  })
+}

@@ -19,6 +19,9 @@ resources:
   - vault.yaml
   - vault-secrets-operator.yaml
 
+  # Security
+  - crowdsec.yaml
+
   # Identity & Auth
   - keycloak.yaml
 
