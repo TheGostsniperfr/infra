@@ -1,12 +1,16 @@
 # Grafana Alloy, one pod per node: tails the container logs of the pods on its node from
 # /var/log/pods and pushes them to Loki with namespace, pod, container, node and app labels.
+# It also reads the sshd entries of the node's systemd journal (job="node-auth", node), for the
+# SSH alerts in rules.yaml.
 # Chart: https://grafana.com/docs/alloy/latest/configure/kubernetes/
 # Values reference: https://github.com/grafana/alloy/blob/helm-chart/1.14.0/operations/helm/charts/alloy/values.yaml
 # Components: https://grafana.com/docs/alloy/latest/reference/components/
+# Journal: https://grafana.com/docs/alloy/latest/reference/components/loki/loki.source.journal/
 
 alloy:
   mounts:
-    # /var/log/pods/<namespace>_<pod>_<uid>/<container>/*.log, read-only
+    # /var/log/pods/<namespace>_<pod>_<uid>/<container>/*.log and the persistent journal in
+    # /var/log/journal, read-only
     varlog: true
   resources:
     requests:
@@ -70,6 +74,19 @@ alloy:
       loki.process "pods" {
         // containerd writes "<time> <stream> <flag> <line>"
         stage.cri {}
+        forward_to = [loki.write.default.receiver]
+      }
+
+      // Node SSH logins. Ubuntu 24.04 starts sshd through ssh.socket, which still runs
+      // ssh.service: the journal unit matches every sshd line and nothing else, unlike
+      // /var/log/auth.log which also carries cron, sudo and PAM noise.
+      loki.source.journal "ssh" {
+        path    = "/var/log/journal"
+        matches = "_SYSTEMD_UNIT=ssh.service"
+        labels  = {
+          job  = "node-auth",
+          node = sys.env("K8S_NODE_NAME"),
+        }
         forward_to = [loki.write.default.receiver]
       }
 

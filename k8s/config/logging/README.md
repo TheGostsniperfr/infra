@@ -37,3 +37,11 @@ kubectl -n logging exec loki-0 -c loki -- wget -qO- localhost:3100/loki/api/v1/r
 ```
 
 In Grafana: Explore > Loki > `{namespace="arffornia-server-arcane"}`.
+
+## What Alloy collects
+
+- Container logs of every pod, from `/var/log/pods` on each node: labels `namespace`, `pod`,
+  `container`, `node`, `app`.
+- sshd lines of each node, from its systemd journal (unit `ssh.service`): labels
+  `job="node-auth"` and `node`. Query them with `{job="node-auth", node="worker-01"}`.
+  The rules group `nodes.ssh` in `rules.yaml` alerts on them.
