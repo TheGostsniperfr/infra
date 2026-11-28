@@ -1,6 +1,7 @@
 # What pack-files rewrites for the test slot (see Arffornia_Playtest envfiles/njs/pack.js).
 # Server files point at staging; the launcher files point the beta launcher at the staging API.
-# The mod config moves to arffornia-server.toml with Provisioning #35, so both files are listed.
+# The mod config no longer holds the server API URL or a database host (Provisioning #35, Mods #49),
+# so only the launcher API URL is rewritten.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -10,21 +11,6 @@ data:
     {
       "mods": [{ "owner": "Arffornia", "repoName": "Arffornia_Mods" }],
       "files": [
-        {
-          "kinds": ["server"],
-          "path": "config/arffornia-common.toml",
-          "replace": [
-            { "from": "https://arffornia.com/api", "to": "http://arffornia-website-chart.arffornia-staging.svc.cluster.local/api" },
-            { "from": "postgres-cluster.postgres.svc.cluster.local", "to": "postgres.arffornia-staging.svc.cluster.local" }
-          ]
-        },
-        {
-          "kinds": ["server"],
-          "path": "config/arffornia-server.toml",
-          "replace": [
-            { "from": "postgres-cluster.postgres.svc.cluster.local", "to": "postgres.arffornia-staging.svc.cluster.local" }
-          ]
-        },
         {
           "kinds": ["server"],
           "path": "config/luckperms/luckperms.conf",
