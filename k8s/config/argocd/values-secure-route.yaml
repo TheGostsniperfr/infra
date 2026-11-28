@@ -2,6 +2,7 @@ routes:
   argocd:
     hostnames:
       - "argocd.arffornia.com"
+    cloudflareOnly: true # proxied in terraform/dns.tf
     rules:
       - backendRefs:
           - name: argocd-server

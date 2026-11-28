@@ -2,6 +2,7 @@ routes:
   nextcloud:
     hostnames:
       - "nextcloud.arffornia.com"
+    cloudflareOnly: true # proxied in terraform/dns.tf
     rules:
       - backendRefs:
           - name: nextcloud

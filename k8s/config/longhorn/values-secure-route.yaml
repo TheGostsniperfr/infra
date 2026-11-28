@@ -2,6 +2,7 @@ routes:
   longhorn:
     hostnames:
       - "longhorn.arffornia.com"
+    cloudflareOnly: true # proxied in terraform/dns.tf
     rules:
       - backendRefs:
           - name: longhorn-frontend

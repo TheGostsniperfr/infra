@@ -2,8 +2,9 @@
 
 {{- $authEnabled := and $routeConfig.auth $routeConfig.auth.enabled }}
 {{- $ipFilterEnabled := and $routeConfig.ipFilter $routeConfig.ipFilter.enabled }}
+{{- $cloudflareOnly := $routeConfig.cloudflareOnly }}
 
-{{- if or $authEnabled $ipFilterEnabled }}
+{{- if or $authEnabled $ipFilterEnabled $cloudflareOnly }}
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:
@@ -41,14 +42,21 @@ spec:
     logoutPath: "/logout"
   {{- end }}
 
+  {{- if or $ipFilterEnabled $cloudflareOnly }}
+  {{- $allowed := list }}
   {{- if $ipFilterEnabled }}
+    {{- $allowed = concat $allowed $routeConfig.ipFilter.allowedCidrs }}
+  {{- end }}
+  {{- if $cloudflareOnly }}
+    {{- $allowed = concat $allowed $.Values.global.cloudflareCidrs $.Values.global.lanCidrs }}
+  {{- end }}
   authorization:
     defaultAction: Deny
     rules:
       - action: Allow
         principal:
           clientCIDRs:
-            {{- toYaml $routeConfig.ipFilter.allowedCidrs | nindent 12 }}
+            {{- toYaml (uniq $allowed) | nindent 12 }}
   {{- end }}
 ---
 {{- end }}

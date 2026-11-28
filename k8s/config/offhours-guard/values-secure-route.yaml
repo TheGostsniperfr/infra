@@ -2,6 +2,7 @@ routes:
   offhours-guard:
     hostnames:
       - "offhours-guard.arffornia.com"
+    cloudflareOnly: true # proxied in terraform/dns.tf
     rules:
       - backendRefs:
           - name: offhours-guard

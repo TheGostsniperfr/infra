@@ -2,6 +2,7 @@ routes:
   n8n:
     hostnames:
       - "n8n.arffornia.com"
+    cloudflareOnly: true # proxied in terraform/dns.tf
     rules:
       - backendRefs:
           - name: n8n
