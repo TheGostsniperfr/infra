@@ -42,7 +42,8 @@ Every LoadBalancer pins its address with `metallb.universe.tf/loadBalancerIPs`.
 
 ## Migration status
 
-The plan was adopted on 2026-11-28. Until each move is done, the current address stays in use:
+The plan was adopted on 2026-11-28. Until each move is done, the current address stays in use.
+The steps, in order: [`docs/runbooks/lan-ip-migration.md`](../runbooks/lan-ip-migration.md).
 
 | Host | Now | Target | Notes |
 |---|---|---|---|
