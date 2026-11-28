@@ -39,3 +39,51 @@ data:
             annotations:
               summary: "{{ $labels.namespace }} world backup failed"
               description: "mc-backup or its post-backup check logged an error in the last hour: the newest archive may be missing or broken."
+
+      # sshd lines from the nodes' journal (Alloy, job="node-auth"). The source IP is a label of the
+      # alert only, never of the stream: these rules only produce a series on rare events.
+      # LogQL IP filters: https://grafana.com/docs/loki/latest/query/ip/
+      - name: nodes.ssh
+        rules:
+          # The Tailscale subnet router SNATs tailnet clients to 192.168.1.4, so the LAN range
+          # covers them. 10.0.0.0/8 and 100.64.0.0/10 are cluster and tailnet addresses.
+          - alert: SSHLoginFromOutside
+            expr: |
+              sum by (node, user, src_ip) (
+                count_over_time({job="node-auth"} |= "Accepted "
+                  | regexp `Accepted \S+ for (?P<user>\S+) from (?P<src_ip>\S+) port`
+                  | src_ip != ip("192.168.1.0/24")
+                  | src_ip != ip("10.0.0.0/8")
+                  | src_ip != ip("100.64.0.0/10") [5m])
+              ) > 0
+            labels:
+              severity: critical
+            annotations:
+              summary: "SSH login on {{ $labels.node }} from {{ $labels.src_ip }}"
+              description: "{{ $labels.user }} logged in on {{ $labels.node }} from {{ $labels.src_ip }}, outside the LAN and the tailnet. If it was not you, isolate the node."
+
+          # Password authentication is being turned off: anything that still logs in this way
+          # breaks once it is.
+          - alert: SSHPasswordLogin
+            expr: |
+              sum by (node, user, src_ip) (
+                count_over_time({job="node-auth"} |~ "Accepted (password|keyboard-interactive)"
+                  | regexp `Accepted \S+ for (?P<user>\S+) from (?P<src_ip>\S+) port` [5m])
+              ) > 0
+            labels:
+              severity: warning
+            annotations:
+              summary: "Password SSH login on {{ $labels.node }}"
+              description: "{{ $labels.user }} logged in on {{ $labels.node }} from {{ $labels.src_ip }} with a password instead of a key."
+
+          # A try on an unknown user logs both lines, so 20 lines is 10 to 20 tries
+          - alert: SSHBruteForce
+            expr: |
+              sum by (node) (
+                count_over_time({job="node-auth"} |~ "Failed password|Invalid user" [10m])
+              ) > 20
+            labels:
+              severity: warning
+            annotations:
+              summary: "SSH brute force on {{ $labels.node }}"
+              description: "More than 20 failed SSH passwords or unknown users on {{ $labels.node }} in 10 minutes. Sources in Grafana Explore: {job=\"node-auth\", node=\"{{ $labels.node }}\"}."
