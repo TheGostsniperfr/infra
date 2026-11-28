@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: crowdsec
+
+resources:
+  - namespace.yaml
+  - secret.yaml
+
+helmGlobals:
+  chartHome: ../../../charts
+
+helmCharts:
+  - name: crowdsec
+    repo: https://crowdsecurity.github.io/helm-charts
+    version: 0.24.3
+    releaseName: crowdsec
+    namespace: crowdsec
+    valuesFile: values.yaml
+    # The chart's test Pod would be applied as a plain Pod, with an unpinned curl image
+    skipTests: true

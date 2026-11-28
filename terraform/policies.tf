@@ -239,3 +239,14 @@ resource "vault_policy" "gitlab_agents_policy" {
     mount_path = vault_mount.kvv2.path
   })
 }
+
+# -----------------------------------------------------------------------------
+# CrowdSec Policy
+# -----------------------------------------------------------------------------
+
+resource "vault_policy" "crowdsec_policy" {
+  name = "crowdsec-policy"
+  policy = templatefile("${path.module}/policies/crowdsec.hcl", {
+    mount_path = vault_mount.kvv2.path
+  })
+}
