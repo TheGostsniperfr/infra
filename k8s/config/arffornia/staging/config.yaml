@@ -21,6 +21,9 @@ data:
   APP_MAINTENANCE_DRIVER: "file"
   BCRYPT_ROUNDS: "12"
 
+  # Home page online-players tile: Server List Ping to the test slot (test.arffornia.com:25566).
+  MINECRAFT_STATUS_ADDRESS: "arffornia-slot-minecraft.arffornia-slot:25565"
+
   LOG_CHANNEL: "stderr"
   LOG_LEVEL: "info"
 

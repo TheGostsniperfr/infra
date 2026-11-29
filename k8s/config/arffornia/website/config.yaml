@@ -20,6 +20,9 @@ data:
 
   BCRYPT_ROUNDS: "12"
 
+  # Home page online-players tile: Server List Ping to the Velocity proxy.
+  MINECRAFT_STATUS_ADDRESS: "arffornia-proxy-velocity-minecraft-proxy.arffornia-proxy-velocity:25565"
+
   LOG_CHANNEL: "stack"
   LOG_STACK: "single"
   LOG_DEPRECATIONS_CHANNEL: "null"
