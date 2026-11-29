@@ -49,9 +49,10 @@ server:
         main:
           image:
             pullPolicy: Always
+          # Idle about 700Mi; thumbnail and video jobs reach 4.8Gi (2026-11), hence the limit.
           resources:
             requests:
-              memory: "512Mi"
+              memory: "1Gi"
               cpu: "250m"
             limits:
               memory: "6Gi"
@@ -87,9 +88,10 @@ machine-learning:
     main:
       containers:
         main:
+          # Working set under 400Mi in 2026-11 (models load on demand).
           resources:
             requests:
-              memory: "1Gi"
+              memory: "512Mi"
               cpu: "500m"
             limits:
               memory: "4Gi"

@@ -21,9 +21,11 @@ fullnameOverride: ""
 ## Configure resource requests and limits
 ## ref: http://kubernetes.io/docs/user-guide/compute-resources/
 ##
+# The request covers what the prod server really uses (12G heap, 13.7Gi working set in 2026-11):
+# the kubelet evicts first the pods above their request, whatever their priority.
 resources:
   requests:
-    memory: 12Gi
+    memory: 14Gi
     cpu: "2"
   limits:
     memory: 16Gi
@@ -49,7 +51,16 @@ nodeSelector: {}
 
 tolerations: []
 
-affinity: {}
+# Never two game servers (prod, test slot, nexus) on one node: each JVM takes 8 to 16 GiB and
+# two of them filled worker-01. docs/runbooks/node-memory.md
+affinity:
+  podAntiAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: kubernetes.io/hostname
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: minecraft
+        namespaceSelector: {}
 
 podSecurityContext:
   runAsUser: 1000
@@ -175,7 +186,9 @@ extraDeploy: []
 ##
 # extraPodSpec:
 #   priorityClassName: 'my-priority-class'
-extraPodSpec: {}
+extraPodSpec:
+  # k8s/config/kube-system/priorityclasses.yaml. The slot overrides it.
+  priorityClassName: arffornia-prod
 
 minecraftServer:
   # This must be overridden, since we can't accept this for the user.
@@ -597,10 +610,13 @@ mcbackup:
   ##
   envFrom: []
 
+  # The backup sidecar peaks under 90Mi (2026-11); the limit covers a tar of the world.
   resources:
     requests:
-      memory: 512Mi
+      memory: 128Mi
       cpu: 500m
+    limits:
+      memory: 512Mi
 
   persistence:
     annotations: {}

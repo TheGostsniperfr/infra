@@ -23,3 +23,16 @@ helmCharts:
     releaseName: longhorn-routes
     namespace: longhorn-system
     valuesFile: values-secure-route.yaml
+
+# The chart has no resources value for these two (working set under 15Mi in 2026-11).
+patches:
+  - target: {kind: Deployment, name: longhorn-ui}
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/resources
+        value: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 64Mi}}
+  - target: {kind: Deployment, name: longhorn-driver-deployer}
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/resources
+        value: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 64Mi}}

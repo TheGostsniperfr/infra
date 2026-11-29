@@ -28,3 +28,13 @@ helmCharts:
     valuesFile: ../../server/base/values.yaml
     additionalValuesFiles:
       - values.yaml
+
+# pack-files has no chart value for it; the server gets it from values.yaml.
+patches:
+  - target:
+      kind: Deployment
+      name: pack-files
+    patch: |-
+      - op: add
+        path: /spec/template/spec/priorityClassName
+        value: arffornia-playtest

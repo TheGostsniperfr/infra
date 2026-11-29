@@ -53,6 +53,10 @@ grafana:
       allow_assign_grafana_admin: true
 
   sidecar:
+    # Both sidecars (dashboards, datasources) use about 100Mi each.
+    resources:
+      requests: {cpu: 10m, memory: 128Mi}
+      limits: {memory: 256Mi}
     dashboards:
       folderAnnotation: grafana_folder
       provider:
@@ -163,6 +167,11 @@ prometheus:
     # 30 days to see capacity trends, capped below the 20Gi volume so it never fills
     retention: 30d
     retentionSize: 17GB
+    # Working set about 1.2Gi with 190k head series (2026-11). The WAL replay after an unclean
+    # stop needs more for a few minutes, hence the limit. docs/runbooks/node-memory.md
+    resources:
+      requests: {cpu: 200m, memory: 1536Mi}
+      limits: {memory: 3Gi}
     storageSpec:
       volumeClaimTemplate:
         spec:
@@ -181,6 +190,28 @@ prometheus:
     # Without this only PrometheusRules labelled release=kube-prometheus-stack are loaded
     ruleSelectorNilUsesHelmValues: false
     ruleNamespaceSelector: {}
+
+# Memory for the stack's small components, sized from their 7-day working set in 2026-11
+# (operator 78Mi, config-reloader 19Mi, kube-state-metrics 75Mi, node-exporter 28Mi), so the
+# scheduler counts them. docs/runbooks/node-memory.md
+prometheusOperator:
+  resources:
+    requests: {cpu: 20m, memory: 128Mi}
+    limits: {memory: 256Mi}
+  prometheusConfigReloader:
+    resources:
+      requests: {cpu: 10m, memory: 32Mi}
+      limits: {memory: 64Mi}
+
+kube-state-metrics:
+  resources:
+    requests: {cpu: 10m, memory: 128Mi}
+    limits: {memory: 256Mi}
+
+prometheus-node-exporter:
+  resources:
+    requests: {cpu: 10m, memory: 48Mi}
+    limits: {memory: 96Mi}
 
 # Control plane components: kubeadm binds the controller-manager and scheduler metrics to
 # 127.0.0.1 and Cilium replaces kube-proxy, so these targets can never be scraped and their

@@ -54,6 +54,10 @@ spec:
                   key: password
           ports:
             - containerPort: 5432
+          # Working set 59Mi in 2026-11; the limit leaves room for shared_buffers (128MB default).
+          resources:
+            requests: {cpu: 10m, memory: 96Mi}
+            limits: {memory: 384Mi}
           volumeMounts:
             - name: postgres-storage
               mountPath: /var/lib/postgresql/data

@@ -43,6 +43,14 @@ helmCharts:
     valuesFile: values-secure-route.yaml
 
 patches:
+  # Staging is evicted before anything else when a node runs out of memory
+  # (k8s/config/kube-system/priorityclasses.yaml).
+  - target:
+      kind: Deployment
+    patch: |-
+      - op: add
+        path: /spec/template/spec/priorityClassName
+        value: arffornia-playtest
   # pack-files: what the beta launcher's Staging environment gets (main, with the edge mod).
   - target:
       kind: Deployment

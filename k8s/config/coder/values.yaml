@@ -1,4 +1,9 @@
 coder:
+  # The chart asks 4Gi for a server that uses under 450Mi (2026-11). docs/runbooks/node-memory.md
+  resources:
+    requests: {cpu: 100m, memory: 512Mi}
+    limits: {memory: 1Gi}
+
   accessUrl: "https://coder.arffornia.com" # TODO Test and remove
   wildcardAccessUrl: "https://*.coder.arffornia.com"
 

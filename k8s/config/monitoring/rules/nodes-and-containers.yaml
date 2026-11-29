@@ -22,6 +22,27 @@ spec:
             summary: "{{ $labels.instance }} drops packets in the kernel backlog"
             description: "{{ $value | humanize }} packets/s dropped because softirq processing cannot keep up. Check CPU steal and softirq load on the node."
 
+        # The mixin's NodeMemoryHighUtilization waits for 90 % over 15 min, too late on a 16 GiB
+        # VM where one JVM start takes several GiB. Runbook: docs/runbooks/node-memory.md
+        - alert: NodeMemoryHigh
+          expr: |
+            (1 - node_memory_MemAvailable_bytes{job="node-exporter"} / node_memory_MemTotal_bytes{job="node-exporter"}) * 100 > 85
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.instance }} uses {{ $value | humanize }}% of its memory"
+            description: "Above 85% for 10 minutes. The kubelet starts evicting pods soon. See docs/runbooks/node-memory.md."
+
+        - alert: NodeMemoryPressure
+          expr: kube_node_status_condition{job="kube-state-metrics", condition="MemoryPressure", status="true"} == 1
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.node }} is under memory pressure"
+            description: "The kubelet crossed an eviction threshold and is evicting pods (lowest priority first). See docs/runbooks/node-memory.md."
+
     - name: homelab.containers
       rules:
         # A container near its memory limit has its page cache and mmapped files reclaimed by

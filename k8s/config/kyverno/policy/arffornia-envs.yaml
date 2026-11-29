@@ -202,6 +202,23 @@ spec:
             containers:
               - image: "ghcr.io/arffornia/* | itzg/* | docker.io/itzg/* | postgres:* | docker.io/library/postgres:*"
 
+    # PR code must not outrank prod: the slot would then preempt or outlive the game server
+    # under memory pressure (k8s/config/kube-system/priorityclasses.yaml).
+    - name: priority-class
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+              namespaceSelector:
+                matchExpressions:
+                  - {key: arffornia.com/env, operator: Exists}
+      validate:
+        failureAction: Enforce
+        message: "Test environments run with no priority class or arffornia-playtest."
+        pattern:
+          spec:
+            =(priorityClassName): "arffornia-playtest"
+
     - name: route-hostnames-staging
       match:
         any:

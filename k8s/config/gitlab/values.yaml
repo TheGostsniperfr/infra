@@ -167,9 +167,13 @@ gitlab:
     maxReplicas: 1
     helmTests:
       enabled: false # Helm test Pod gets a random name on every render, Argo CD never converges
+    # Working set 3.1 to 3.5Gi in 2026-11: the chart's 2.5G request let the scheduler overfill
+    # the node. docs/runbooks/node-memory.md
     resources:
+      requests:
+        memory: 3584Mi
       limits:
-        memory: 4G # Measured 2.7Gi idle with 2 Puma workers: the chart's 3G gets OOMKilled
+        memory: 4608Mi # Measured 2.7Gi idle with 2 Puma workers: the chart's 3G gets OOMKilled
     workhorse:
       resources:
         limits:

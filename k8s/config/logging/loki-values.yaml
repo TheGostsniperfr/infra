@@ -92,6 +92,10 @@ singleBinary:
       memory: 1Gi
 
 sidecar:
+  # Working set 90Mi in 2026-11. docs/runbooks/node-memory.md
+  resources:
+    requests: {cpu: 10m, memory: 128Mi}
+    limits: {memory: 256Mi}
   rules:
     enabled: true
     label: loki_rule

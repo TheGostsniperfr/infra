@@ -14,6 +14,13 @@ global:
   injector:
     enabled: false
 
+# The injector still runs: `global.injector` is not a chart key, `injector.enabled` is. Sized from
+# its working set (49Mi in 2026-11). docs/runbooks/node-memory.md
+injector:
+  resources:
+    requests: {cpu: 10m, memory: 64Mi}
+    limits: {memory: 128Mi}
+
 server:
   standalone:
     enabled: true

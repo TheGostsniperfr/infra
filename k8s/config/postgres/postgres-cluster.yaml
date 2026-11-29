@@ -38,13 +38,17 @@ spec:
   # instance up to 64% of the time. 768Mi leaves ~50% over the RSS peak. Spilo sizes
   # shared_buffers from the memory limit (~150MB here). Without a CPU limit the operator
   # applies default_cpu_limit, which is 1 anyway: written down to make it visible.
+  # 2026-11-29: the nightly WAL-G backup was OOMKilled under 768Mi (23 and 25 Nov, worker-03),
+  # and a request below the 715Mi working set made Postgres an early eviction candidate.
   resources:
     limits:
       cpu: "1"
-      memory: 768Mi
+      memory: 1Gi
     requests:
       cpu: 100m
-      memory: 256Mi
+      memory: 768Mi
+  # Prod data for every app: evicted last (k8s/config/kube-system/priorityclasses.yaml).
+  podPriorityClassName: arffornia-prod
   teamId: tgs
   users:
     arffornia: []

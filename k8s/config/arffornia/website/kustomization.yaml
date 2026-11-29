@@ -36,3 +36,11 @@ patches:
         path: /spec/strategy
         value:
           type: Recreate
+  # Prod is evicted last (k8s/config/kube-system/priorityclasses.yaml). The chart has no value.
+  - target:
+      kind: Deployment
+      name: arffornia-website-chart
+    patch: |-
+      - op: add
+        path: /spec/template/spec/priorityClassName
+        value: arffornia-prod

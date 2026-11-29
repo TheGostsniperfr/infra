@@ -19,3 +19,18 @@ prometheus:
   enabled: true
   servicemonitor:
     enabled: true
+
+# Memory from the 7-day working set (controller 86Mi, cainjector 104Mi, webhook 62Mi in 2026-11),
+# so the scheduler counts them. docs/runbooks/node-memory.md
+# Values reference: https://github.com/cert-manager/cert-manager/blob/v1.20.2/deploy/charts/cert-manager/values.yaml
+resources:
+  requests: {cpu: 10m, memory: 128Mi}
+  limits: {memory: 256Mi}
+cainjector:
+  resources:
+    requests: {cpu: 10m, memory: 128Mi}
+    limits: {memory: 256Mi}
+webhook:
+  resources:
+    requests: {cpu: 10m, memory: 96Mi}
+    limits: {memory: 192Mi}

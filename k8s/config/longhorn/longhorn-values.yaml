@@ -12,3 +12,12 @@ defaultBackupStore:
 metrics:
   serviceMonitor:
     enabled: true
+
+# Memory of the manager (working set 240Mi in 2026-11). The instance managers (about 1.1Gi per
+# node), engine images and CSI sidecars are created by the manager itself and the chart has no
+# memory setting for them: docs/runbooks/node-memory.md counts them as node overhead.
+# Values reference: https://github.com/longhorn/longhorn/blob/v1.11.1/chart/values.yaml
+longhornManager:
+  resources:
+    requests: {cpu: 50m, memory: 320Mi}
+    limits: {memory: 768Mi}

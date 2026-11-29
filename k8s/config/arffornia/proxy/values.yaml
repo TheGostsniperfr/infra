@@ -102,8 +102,9 @@ sidecarContainers: []
 # that are not already set by the chart.
 #
 # The value of the field will be interpretted as a template.
-extraPodSpec: {}
-#   priorityClassName: 'my-priority-class'
+# Prod: players reach the game server through it (k8s/config/kube-system/priorityclasses.yaml).
+extraPodSpec:
+  priorityClassName: arffornia-prod
 
 minecraftProxy:
   # This can be one of "BUNGEECORD", "WATERFALL", "VELOCITY", "CUSTOM"

@@ -1,0 +1,25 @@
+# Who the kubelet evicts first when a node runs out of memory, and who the scheduler may
+# preempt when a pod does not fit. Docs: docs/runbooks/node-memory.md
+# Feature: https://kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/
+# Eviction order: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#pod-selection-for-kubelet-eviction
+#
+# The kubelet first evicts pods using more than their memory request, then sorts by priority.
+# A priority only protects a pod whose request covers what it really uses.
+# Pods without a class get 0 (platform services: Vault, Argo CD, GitLab...).
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: arffornia-prod
+value: 100000
+globalDefault: false
+description: "Arffornia production (game server, proxy, website, Postgres): evicted last, may preempt lower classes."
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: arffornia-playtest
+value: -1000
+globalDefault: false
+# A test server waiting for room must not evict anything to get it.
+preemptionPolicy: Never
+description: "Staging, previews and the test slot: evicted first, never preempts."

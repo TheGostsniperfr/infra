@@ -1,6 +1,9 @@
 # Default 2, but need to ask for this kind of thing what's the real needs for HA or is ok ? because it's an operator
 operator:
   replicas: 1
+  resources:
+    requests: {cpu: 50m, memory: 160Mi}
+    limits: {memory: 384Mi}
   prometheus:
     serviceMonitor:
       enabled: true
@@ -68,3 +71,15 @@ prometheus:
     enabled: true
     interval: 30s
     trustCRDsExist: true
+
+# Memory sized from the 7-day working set (agent 460Mi, envoy 60Mi, operator 130Mi in 2026-11).
+# The request reserves it on every node; the limit is twice the peak: an OOMKilled agent restarts
+# and the BPF datapath keeps forwarding meanwhile. docs/runbooks/node-memory.md
+# Values reference: https://github.com/cilium/cilium/blob/v1.19.3/install/kubernetes/cilium/values.yaml
+resources:
+  requests: {cpu: 100m, memory: 512Mi}
+  limits: {memory: 1Gi}
+envoy:
+  resources:
+    requests: {cpu: 50m, memory: 96Mi}
+    limits: {memory: 256Mi}

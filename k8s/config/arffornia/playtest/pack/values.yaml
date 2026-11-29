@@ -57,6 +57,7 @@ persistence:
 # Prod's public API name never resolves here: the slot talks to staging only.
 # (The chart templates each extraPodSpec value as a string, hence the inline JSON.)
 extraPodSpec:
+  priorityClassName: arffornia-playtest
   hostAliases: '[{"ip": "127.0.0.1", "hostnames": ["arffornia.com", "www.arffornia.com"]}]'
 
 minecraftServer:
