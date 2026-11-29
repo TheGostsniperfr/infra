@@ -19,3 +19,20 @@ spec:
           port: 8080
         - protocol: TCP
           port: 5432
+---
+# The website's online-players tile pings the test slot (Server List Ping).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-egress-to-test-slot
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: arffornia-slot
+      ports:
+        - protocol: TCP
+          port: 25565
