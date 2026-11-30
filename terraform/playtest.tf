@@ -65,6 +65,7 @@ resource "vault_kv_secret_v2" "arffornia_staging_website" {
     APP_KEY                   = "base64:${random_bytes.staging_app_key.base64}"
     AZURE_OAUTH_CLIENT_ID     = local.staging_azure_client_id
     AZURE_OAUTH_CLIENT_SECRET = local.staging_azure_client_secret
+    DISCORD_CRASH_WEBHOOK_URL = var.website_discord_crash_webhook_var
   })
 }
 
