@@ -75,3 +75,6 @@ data:
   VITE_REVERB_HOST: "https://arffornia.com"
   VITE_REVERB_PORT: "443"
   VITE_REVERB_SCHEME: "https"
+
+  # Progression graph viewer (/progression) on the published snapshot and real player state.
+  PROGRESSION_VIEWER: "api"
