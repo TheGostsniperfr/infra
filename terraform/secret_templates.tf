@@ -186,6 +186,12 @@ variable "website_reverb_app_secret_var" {
   sensitive   = true
 }
 
+variable "website_discord_crash_webhook_var" {
+  description = "Discord webhook URL of the crash-report channel, shared by prod and staging (each message names its environment)."
+  type        = string
+  sensitive   = true
+}
+
 resource "vault_kv_secret_v2" "arffornia_website_secret" {
   mount = vault_mount.kvv2.path
   name  = "arffornia/website"
@@ -199,6 +205,7 @@ resource "vault_kv_secret_v2" "arffornia_website_secret" {
     REVERB_APP_ID             = var.website_reverb_app_id_var
     REVERB_APP_KEY            = var.website_reverb_app_key_var
     REVERB_APP_SECRET         = var.website_reverb_app_secret_var
+    DISCORD_CRASH_WEBHOOK_URL = var.website_discord_crash_webhook_var
   })
 }
 
