@@ -8,7 +8,9 @@
 #    Vault, Postgres) or the cluster network; the infra-owned exceptions are in each namespace.
 # 2. Guard: images from ghcr.io/arffornia, itzg or postgres only; routes for the namespace's own
 #    hostname only; VaultSecrets for the namespace's own Vault role and paths only; no
-#    LoadBalancer or NodePort except the test slot's own (infra-owned).
+#    LoadBalancer or NodePort except the test slot's own (infra-owned). Priority classes: no
+#    class above the default, except game-server for the test slot (preemption would let PR
+#    code evict prod pods).
 apiVersion: kyverno.io/v1
 kind: ClusterPolicy
 metadata:
@@ -201,6 +203,41 @@ spec:
               - image: "ghcr.io/arffornia/* | itzg/* | docker.io/itzg/* | postgres:* | docker.io/library/postgres:*"
             containers:
               - image: "ghcr.io/arffornia/* | itzg/* | docker.io/itzg/* | postgres:* | docker.io/library/postgres:*"
+
+    - name: priority-classes
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+              namespaceSelector:
+                matchExpressions:
+                  - {key: arffornia.com/env, operator: Exists}
+      validate:
+        failureAction: Enforce
+        message: "Test environments use no priority class, or batch."
+        deny:
+          conditions:
+            any:
+              - {key: "{{ request.object.spec.priorityClassName || '' }}", operator: AnyIn, value: [platform-critical, observability, system-cluster-critical, system-node-critical, longhorn-critical]}
+    - name: priority-game-server
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+              namespaceSelector:
+                matchExpressions:
+                  - {key: arffornia.com/env, operator: Exists}
+      exclude:
+        any:
+          - resources:
+              namespaces: [arffornia-slot]
+      validate:
+        failureAction: Enforce
+        message: "Only the test slot runs as a game server."
+        deny:
+          conditions:
+            any:
+              - {key: "{{ request.object.spec.priorityClassName || '' }}", operator: Equals, value: game-server}
 
     - name: route-hostnames-staging
       match:

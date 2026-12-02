@@ -13,12 +13,15 @@ replicaCount: 1
 ## Configure resource requests and limits
 ## ref: http://kubernetes.io/docs/user-guide/compute-resources/
 ##
+# Heap 512M (minecraftProxy.memory) plus direct buffers (capped at 256m) and metaspace: the old
+# 512Mi limit equalled the heap, so any off-heap growth meant an OOMKill of every connection.
+# Memory budget: docs/capacity/memory-budget.md
 resources:
   requests:
     cpu: 250m
-    memory: 256Mi
+    memory: 768Mi
   limits:
-    memory: 512Mi
+    memory: 1Gi
 
 podSecurityContext:
   runAsUser: 1000
@@ -67,6 +70,9 @@ initContainers:
       - name: MODS_DIR_NAME
         value: plugins
 
+    resources:
+      requests: {cpu: 100m, memory: 128Mi}
+      limits: {memory: 512Mi}
     volumeMounts:
       - name: datadir
         mountPath: /server
@@ -102,8 +108,8 @@ sidecarContainers: []
 # that are not already set by the chart.
 #
 # The value of the field will be interpretted as a template.
-extraPodSpec: {}
-#   priorityClassName: 'my-priority-class'
+extraPodSpec:
+  priorityClassName: game-server
 
 minecraftProxy:
   # This can be one of "BUNGEECORD", "WATERFALL", "VELOCITY", "CUSTOM"
@@ -133,7 +139,7 @@ minecraftProxy:
   # General JVM options to be passed to the Minecraft server invocation
   jvmOpts: "-Dvelocity.packet-decode-logging=true -Dvelocity.max-known-packs=512"
   # Options like -X that need to proceed general JVM options
-  jvmXXOpts: ""
+  jvmXXOpts: "-XX:MaxDirectMemorySize=256m"
   # DEPRECATED: use top-level rconServiceAnnotations instead
   serviceAnnotations: {}
   serviceType: LoadBalancer

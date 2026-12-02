@@ -3,6 +3,9 @@ kind: Kustomization
 
 namespace: kube-system
 
+resources:
+  - priorityclasses.yaml
+
 helmCharts:
   - name: cilium
     repo: https://helm.cilium.io/

@@ -18,16 +18,21 @@ replicaCount: 1
 nameOverride: ""
 fullnameOverride: ""
 
-## Configure resource requests and limits
-## ref: http://kubernetes.io/docs/user-guide/compute-resources/
-##
+# Guaranteed QoS (every container and init container has requests equal to limits): the kernel
+# OOM killer and the kubelet pick every other pod on the node before this one. The limit is the
+# heap (minecraftServer.memory) plus 3 GiB off-heap for this pack: metaspace and code cache of
+# ~300 mods, direct buffers (capped at 1 GiB in jvmXXOpts), GC structures and thread stacks.
+# 12Gi is what a 16 GiB worker can hold next to its DaemonSets once the kubelet reserves are
+# set. A limit equal to -Xmx, or a heap raised without the limit, gets the pod OOMKilled.
+# QoS: https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/#guaranteed
+# Memory budget: docs/capacity/memory-budget.md
 resources:
   requests:
     memory: 12Gi
-    cpu: "2"
+    cpu: "3"
   limits:
-    memory: 16Gi
-    cpu: "4"
+    memory: 12Gi
+    cpu: "3"
 
 lifecycle:
   postStart: []
@@ -49,7 +54,18 @@ nodeSelector: {}
 
 tolerations: []
 
-affinity: {}
+# Two big JVMs never share a worker: two of them overflow a 16 GiB node. Required, so a third one
+# stays Pending rather than landing next to another. namespaceSelector {} spans the prod and slot
+# namespaces.
+# Feature: https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#inter-pod-affinity-and-anti-affinity
+affinity:
+  podAntiAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: kubernetes.io/hostname
+        namespaceSelector: {}
+        labelSelector:
+          matchLabels:
+            arffornia.com/memory-class: big-jvm
 
 podSecurityContext:
   runAsUser: 1000
@@ -105,8 +121,8 @@ initContainers:
       - configMapRef:
           name: arffornia-server-addition-config
     resources:
-      requests: {cpu: 100m, memory: 256Mi}
-      limits: {memory: 1Gi}
+      requests: {cpu: 500m, memory: 1Gi}
+      limits: {cpu: 500m, memory: 1Gi}
     volumeMounts:
       - name: datadir
         mountPath: /data
@@ -175,7 +191,8 @@ extraDeploy: []
 ##
 # extraPodSpec:
 #   priorityClassName: 'my-priority-class'
-extraPodSpec: {}
+extraPodSpec:
+  priorityClassName: game-server
 
 minecraftServer:
   # This must be overridden, since we can't accept this for the user.
@@ -291,12 +308,13 @@ minecraftServer:
   onlineMode: false
   # Require public key to be signed by Mojang to join
   enforceSecureProfile: default
-  # If you adjust this, you may need to adjust resources.requests above to match.
-  memory: 12G
+  # Heap (-Xms and -Xmx). Change it together with resources above: limit = heap + 3 GiB.
+  memory: 9G
   # General JVM options to be passed to the Minecraft server invocation
   jvmOpts: ""
-  # Options like -X that need to proceed general JVM options
-  jvmXXOpts: ""
+  # Direct buffers default to the heap size, which would add 9 GiB off-heap: capped. NMT lets
+  # `jcmd 1 VM.native_memory summary` show the real off-heap use, to tune the 3 GiB headroom.
+  jvmXXOpts: "-XX:MaxDirectMemorySize=1g -XX:NativeMemoryTracking=summary"
   overrideServerProperties: default
   # DEPRECATED: use top-level rconServiceAnnotations instead
   serviceAnnotations: {}
@@ -497,7 +515,9 @@ persistence:
     # subPath: /path/to/dataDir
 
 podAnnotations: {}
-podLabels: {}
+# Every pod with this label holds a JVM of 8 GiB heap or more (prod servers and the test slot).
+podLabels:
+  arffornia.com/memory-class: big-jvm
 
 deploymentAnnotations: {}
 deploymentLabels: {}
@@ -597,8 +617,12 @@ mcbackup:
   ##
   envFrom: []
 
+  # Equal requests and limits keep the server pod Guaranteed.
   resources:
     requests:
+      memory: 512Mi
+      cpu: 500m
+    limits:
       memory: 512Mi
       cpu: 500m
 

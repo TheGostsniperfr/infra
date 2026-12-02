@@ -14,6 +14,17 @@ global:
   injector:
     enabled: false
 
+# The agent injector still runs: `global.injector` above is not a chart key (the chart reads
+# `injector.enabled`). Nothing uses it; bounded here until it is turned off.
+injector:
+  priorityClassName: platform-critical
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+
 server:
   standalone:
     enabled: true
@@ -43,6 +54,9 @@ server:
   # Mapped pages count against the cgroup limit: at 256Mi the kernel kept evicting them and
   # every read went back to Longhorn (900+ major page faults/s). The limit leaves room for the
   # whole file plus the heap. No CPU limit, the request is enough to share the node.
+  # A restarted Vault comes back sealed: it must be the last pod evicted.
+  # Memory budget: docs/capacity/memory-budget.md
+  priorityClassName: platform-critical
   resources:
     requests:
       memory: "512Mi"

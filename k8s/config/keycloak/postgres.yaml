@@ -39,9 +39,17 @@ spec:
       labels:
         app: postgres
     spec:
+      priorityClassName: platform-critical
       containers:
         - name: postgres
           image: postgres:15
+          # Memory budget: docs/capacity/memory-budget.md
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
           env:
             - name: POSTGRES_DB
               value: "keycloak"

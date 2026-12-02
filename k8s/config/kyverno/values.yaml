@@ -1,8 +1,11 @@
 # Values: https://github.com/kyverno/kyverno/blob/main/charts/kyverno/values.yaml
 
 # HA require at least 3 replicas
+# Memory: the chart's requests and limits are kept. The admission controller sits in front of
+# every pod creation, so it shares the platform class. Budget: docs/capacity/memory-budget.md
 admissionController:
   replicas: 1
+  priorityClassName: platform-critical
 backgroundController:
   replicas: 1
 cleanupController:

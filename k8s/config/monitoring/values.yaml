@@ -53,6 +53,12 @@ grafana:
       allow_assign_grafana_admin: true
 
   sidecar:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 192Mi
     dashboards:
       folderAnnotation: grafana_folder
       provider:
@@ -114,12 +120,28 @@ grafana:
   ingress:
     enabled: false
 
+  # Memory budget for the whole stack: docs/capacity/memory-budget.md
+  priorityClassName: observability
   resources:
     limits:
       memory: 512Mi
     requests:
       memory: 256Mi
       cpu: 100m
+  initChownData:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 16Mi
+      limits:
+        memory: 64Mi
+  downloadDashboards:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        memory: 128Mi
 
   plugins: []
   datasources: {}
@@ -160,6 +182,17 @@ grafana:
 
 prometheus:
   prometheusSpec:
+    # Prometheus had no limit before 2026-12 (docs#83). Its memory grows with active series and
+    # WAL replay after a restart, so the limit leaves twice the request: check
+    # container_memory_working_set_bytes{pod="prometheus-kube-prometheus-stack-prometheus-0"}
+    # after a week and move the request to its p95.
+    priorityClassName: observability
+    resources:
+      requests:
+        cpu: 200m
+        memory: 1536Mi
+      limits:
+        memory: 3Gi
     # 30 days to see capacity trends, capped below the 20Gi volume so it never fills
     retention: 30d
     retentionSize: 17GB
@@ -212,6 +245,13 @@ windowsMonitoring:
 alertmanager:
   enabled: true
   alertmanagerSpec:
+    priorityClassName: observability
+    resources:
+      requests:
+        cpu: 10m
+        memory: 48Mi
+      limits:
+        memory: 128Mi
     secrets:
       - alertmanager-discord-secret
     alertmanagerConfigSelector:
@@ -270,3 +310,48 @@ alertmanager:
       ... and {{ len .Alerts }} alerts in total, see https://grafana.arffornia.com/alerting/list
       {{ end }}
       {{- end }}
+
+# Operator, kube-state-metrics and node-exporter: small and steady, observability class like the
+# rest of the stack. The config-reloader runs next to Prometheus and Alertmanager.
+prometheusOperator:
+  priorityClassName: observability
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  prometheusConfigReloader:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 24Mi
+      limits:
+        memory: 64Mi
+  admissionWebhooks:
+    patch:
+      priorityClassName: observability
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 64Mi
+
+kube-state-metrics:
+  priorityClassName: observability
+  resources:
+    requests:
+      cpu: 20m
+      memory: 96Mi
+    limits:
+      memory: 256Mi
+
+prometheus-node-exporter:
+  priorityClassName: observability
+  resources:
+    requests:
+      cpu: 20m
+      memory: 32Mi
+    limits:
+      memory: 96Mi

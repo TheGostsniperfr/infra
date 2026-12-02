@@ -33,6 +33,8 @@ serviceMonitor:
 autoscaling:
   enabled: false
 
+# Memory budget: docs/capacity/memory-budget.md
+priorityClassName: platform-critical
 resources:
   requests:
     cpu: "100m"
@@ -106,6 +108,12 @@ extraInitContainers: |
   - name: theme-provider-init
     image: ghcr.io/arffornia/keycloak-theme-arffornia:1.2.0
     imagePullPolicy: IfNotPresent
+    resources:
+      requests:
+        cpu: 10m
+        memory: 16Mi
+      limits:
+        memory: 64Mi
     volumeMounts:
       - name: theme-providers
         mountPath: /providers

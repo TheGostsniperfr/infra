@@ -36,3 +36,13 @@ patches:
         path: /spec/strategy
         value:
           type: Recreate
+  # The game servers call this API while players are connected (rewards, progression): same
+  # class as them. The chart has no priorityClassName value.
+  # Memory budget: docs/capacity/memory-budget.md
+  - target:
+      kind: Deployment
+      name: arffornia-website-chart
+    patch: |-
+      - op: add
+        path: /spec/template/spec/priorityClassName
+        value: game-server

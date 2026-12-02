@@ -1,14 +1,14 @@
-# The hard cap (spec 016, D5): one full pack, 4 CPU / 16 GiB, plus pack-files and the
-# config-updater. Anything more stays Pending.
+# The hard cap (spec 016, D5): one full pack (Guaranteed, 2 CPU / 11 GiB since docs#83), plus
+# pack-files and the config-updater. Anything more stays Pending.
 apiVersion: v1
 kind: ResourceQuota
 metadata:
   name: slot-quota
 spec:
   hard:
-    requests.cpu: "2"
+    requests.cpu: "3"
     limits.cpu: "5"
-    requests.memory: 10Gi
+    requests.memory: 12Gi
     limits.memory: 17Gi
     pods: "4"
     services.loadbalancers: "1"

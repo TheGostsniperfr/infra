@@ -98,6 +98,8 @@ alloy:
 
 # Also on the control-plane node: etcd, kube-apiserver and the scheduler log there
 controller:
+  # Memory budget: docs/capacity/memory-budget.md
+  priorityClassName: observability
   tolerations:
     - key: node-role.kubernetes.io/control-plane
       operator: Exists
@@ -105,3 +107,11 @@ controller:
 
 serviceMonitor:
   enabled: true
+
+configReloader:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 50Mi
+    limits:
+      memory: 128Mi

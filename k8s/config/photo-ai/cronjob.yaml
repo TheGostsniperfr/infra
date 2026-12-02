@@ -15,6 +15,7 @@ spec:
       template:
         spec:
           restartPolicy: Never
+          priorityClassName: batch
           containers:
             - name: trigger
               image: alpine/curl:latest

@@ -24,6 +24,7 @@ patches:
   - path: argocd-cmd-params-cm-patch.yaml
   - path: patch-argocd-rbac-cm.yaml
   - path: patch-argocd-server-service.yaml
+  - path: patch-resources.yaml
 
 helmGlobals:
   chartHome: ../../../charts

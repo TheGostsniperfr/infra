@@ -1,6 +1,18 @@
 preUpgradeChecker:
   jobEnabled: false
 
+# Memory: the manager is the only component the chart lets us size. The driver deployer and UI
+# are patched in kustomization.yaml. Instance managers (engines and replicas) are created by
+# Longhorn without a memory limit: the budget counts them as a per-node reserve.
+# Memory budget: docs/capacity/memory-budget.md
+longhornManager:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 192Mi
+    limits:
+      memory: 768Mi
+
 longhornUI:
   replicas: 1
 
