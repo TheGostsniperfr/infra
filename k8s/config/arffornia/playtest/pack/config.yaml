@@ -12,8 +12,7 @@ data:
   NM_REPLACE_ENV_VARIABLES: "true"
   NM_REPLACE_ENV_VARIABLE_PREFIX: "NM_"
 
-  # The staging website, inside the cluster. pack-files also rewrites the API URL in the
-  # Arffornia mod config to this value (profile.yaml).
+  # The staging website, inside the cluster.
   CFG_API_BASE_URL: "http://arffornia-website-chart.arffornia-staging.svc.cluster.local/api"
   CFG_SERVER_DISPLAY_NAME: "Test slot"
   CFG_SERVER_ID: "slot"
