@@ -6,6 +6,7 @@ Current buckets:
 
 - `longhorn` - Longhorn backup storage
 - `postgres-backups` - PostgreSQL WAL-G backups
+- `keycloak-backups` - Keycloak database dumps (k8s/config/keycloak, `postgres-backup-key` read/write)
 - `user-avatars` - Website user avatar storage
 - `item-icons` - Item icons by registry id (website access on), served at `https://staging.arffornia.com/icons/`
   by the `item-icons` route; filled by Arffornia_Website `scripts/icons/publish.sh`
@@ -19,7 +20,7 @@ Current buckets:
 Current keys:
 
 - `longhorn-backup-key` - For Longhorn backups
-- `postgres-backup-key` - For PostgreSQL backups
+- `postgres-backup-key` - For PostgreSQL backups, and the Keycloak dumps in `keycloak-backups`
 - `user-avatars-key` - For website avatars (public read)
 - `item-icons-key` - Upload key for `item-icons`; `publish.sh` reads it through kubectl at run time, it is stored nowhere else
 - `loki-key` - For the `loki` bucket

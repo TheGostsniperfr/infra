@@ -1,7 +1,7 @@
 # Keycloak
 
-Keycloak 26.5 from the codecentric `keycloakx` chart (`values.yaml`), PostgreSQL from the
-operator (`postgres.yaml`). The realm `arffornia` (flows, clients, users, WebAuthn policies) and
+Keycloak 26.5 from the codecentric `keycloakx` chart (`values.yaml`), PostgreSQL as a plain
+Deployment (`postgres.yaml`). The realm `arffornia` (flows, clients, users, WebAuthn policies) and
 the browser flow of `master` are Terraform (`terraform/main.tf`, `auth_flow.tf`,
 `master_realm.tf`). The login and account themes come from
 [keycloak-theme-arffornia](https://github.com/Arffornia/keycloak-theme-arffornia), copied into
@@ -48,6 +48,102 @@ the browser flow of `master` are Terraform (`terraform/main.tf`, `auth_flow.tf`,
    `vault read auth/oidc/role/default` and align `vault_jwt_auth_backend_role.oidc_default`
    so `terraform plan` shows the import plus `max_age` only. Then every `vault login` asks for a
    fresh passkey touch.
+
+## Database backups
+
+The database is a plain `postgres:15` Deployment on a Longhorn volume (`postgres.yaml`). Two
+nightly copies, both in Git:
+
+| What | When (UTC) | Kept | Where |
+|---|---|---|---|
+| `pg_dump -Fc`, CronJob `keycloak-db-backup` (`backup.yaml`) | 02:30 | newest 30 | Garage, `keycloak-backups/daily/keycloak-<UTC timestamp>.dump` |
+| Longhorn snapshot, RecurringJob `keycloak-db-snapshot` | 02:15 | 7 | On the volume itself (same disks: no help if the volume is lost) |
+
+`KeycloakBackupMissing` (`k8s/config/monitoring/rules/platform.yaml`) fires when no backup
+succeeded for 26 h; a failed Job also fires `KubeJobFailed`.
+
+Steps outside Git, done on 2026-12-05:
+
+```sh
+kubectl exec -n garage-s3 garage-0 -c garage -- /garage bucket create keycloak-backups
+kubectl exec -n garage-s3 garage-0 -c garage -- /garage bucket allow keycloak-backups --read --write --key postgres-backup-key
+```
+
+The bucket uses `postgres-backup-key`, shared with the Zalando cluster. To give it its own key:
+create `keycloak-backup-key` in Garage, allow it on `keycloak-backups`, add it to Terraform
+like `garage-s3/postgres-backup-key` (`terraform/secret_templates.tf`, a policy and
+`keycloak-role` access), apply, then point the VaultSecret in `backup.yaml` at it and remove
+`postgres-backup-key` from the bucket.
+
+### Run a backup now
+
+```sh
+kubectl -n keycloak create job --from=cronjob/keycloak-db-backup keycloak-db-backup-manual-$(date +%s)
+kubectl -n keycloak logs -f job/<name> -c upload
+```
+
+### List the backups and fetch one
+
+A throwaway pod with rclone and the backup key; `/work` holds the downloaded dump.
+
+```sh
+kubectl -n keycloak run kc-restore-tools --restart=Never --image=rclone/rclone:1.75.2 \
+  --overrides='{"spec":{"containers":[{"name":"kc-restore-tools","image":"rclone/rclone:1.75.2",
+    "command":["sleep","3600"],"envFrom":[{"secretRef":{"name":"keycloak-backup-s3-credentials"}}],
+    "env":[{"name":"RCLONE_CONFIG_GARAGE_TYPE","value":"s3"},{"name":"RCLONE_CONFIG_GARAGE_PROVIDER","value":"Other"},
+      {"name":"RCLONE_CONFIG_GARAGE_ENDPOINT","value":"http://garage.garage-s3.svc.cluster.local:3900"},
+      {"name":"RCLONE_CONFIG_GARAGE_REGION","value":"garage"},{"name":"RCLONE_CONFIG_GARAGE_FORCE_PATH_STYLE","value":"true"},
+      {"name":"RCLONE_CONFIG_GARAGE_ENV_AUTH","value":"true"}]}]}}'
+kubectl -n keycloak exec kc-restore-tools -- rclone lsl garage:keycloak-backups/daily/
+kubectl -n keycloak exec kc-restore-tools -- rclone copyto garage:keycloak-backups/daily/<file> /tmp/keycloak.dump
+kubectl -n keycloak cp kc-restore-tools:/tmp/keycloak.dump ./keycloak.dump
+kubectl -n keycloak delete pod kc-restore-tools
+```
+
+### Restore into a scratch database (test, or to read old data)
+
+Nothing here touches the prod database.
+
+```sh
+kubectl -n keycloak run kc-restore-test --restart=Never --image=postgres:15 \
+  --env=POSTGRES_USER=keycloak --env=POSTGRES_DB=keycloak --env=POSTGRES_PASSWORD=scratch
+kubectl -n keycloak wait --for=condition=Ready pod/kc-restore-test
+kubectl -n keycloak cp ./keycloak.dump kc-restore-test:/tmp/keycloak.dump
+kubectl -n keycloak exec kc-restore-test -- pg_restore -U keycloak -d keycloak --no-owner --exit-on-error /tmp/keycloak.dump
+# Compare with prod: same query against deploy/keycloak-db
+q="select (select count(*) from realm), (select count(*) from user_entity), (select count(*) from client)"
+kubectl -n keycloak exec kc-restore-test -- psql -U keycloak -tAc "$q"
+kubectl -n keycloak exec deploy/keycloak-db -- psql -U keycloak -tAc "$q"
+kubectl -n keycloak delete pod kc-restore-test
+```
+
+### Restore into prod
+
+Keycloak is down for the duration. Argo CD selfHeal puts the replica counts back, so turn off
+auto-sync of the `keycloak` Application first. The root `apps` Application has no selfHeal, so
+the patch holds unless a change under `k8s/apps/` is merged meanwhile.
+
+1. Take a Longhorn snapshot of `postgres-pvc` (Longhorn UI, volume, Take Snapshot) and fetch the
+   dump to restore (above).
+2. Stop Keycloak, keep the database running:
+   ```sh
+   kubectl -n argocd patch application keycloak --type merge -p '{"spec":{"syncPolicy":{"automated":null}}}'
+   kubectl -n keycloak scale statefulset keycloakx --replicas=0
+   ```
+3. Replace the database content:
+   ```sh
+   kubectl -n keycloak cp ./keycloak.dump $(kubectl -n keycloak get pod -l app=postgres -o name | cut -d/ -f2):/tmp/keycloak.dump
+   kubectl -n keycloak exec deploy/keycloak-db -- psql -U keycloak -d postgres \
+     -c "drop database keycloak with (force)" -c "create database keycloak owner keycloak"
+   kubectl -n keycloak exec deploy/keycloak-db -- pg_restore -U keycloak -d keycloak --no-owner --exit-on-error /tmp/keycloak.dump
+   kubectl -n keycloak exec deploy/keycloak-db -- rm /tmp/keycloak.dump
+   ```
+4. Start Keycloak and give the Application back to Argo CD:
+   ```sh
+   kubectl -n argocd patch application keycloak --type merge -p '{"spec":{"syncPolicy":{"automated":{"prune":true,"selfHeal":true}}}}'
+   kubectl -n keycloak rollout status statefulset keycloakx
+   curl -s -o /dev/null -w '%{http_code}\n' https://auth.arffornia.com/realms/arffornia/account
+   ```
 
 ## Break-glass
 

@@ -7,6 +7,7 @@ resources:
   - namespace.yaml
   - secret.yaml
   - recurring-job-garage.yaml
+  - recurring-job-keycloak-db.yaml
 
 helmGlobals:
   chartHome: ../../../charts
