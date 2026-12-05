@@ -5,9 +5,12 @@ overcommitted 136-153 % per worker, about 30 pods had no limit (Prometheus among
 kubelets reserved nothing for the OS. This page is the budget that replaced that state: what each
 worker keeps for itself, what the pods ask for, and what does not fit.
 
-The numbers are computed from the manifests in this repo (`kustomize build --enable-helm` of every
-Application, see [How it is computed](#how-it-is-computed)), not from live usage: the cluster was
-off when it was written. Assumptions are marked.
+Sizing rule (owner decision, 2026-12-05): prod has no players yet, at most 5 beta testers soon.
+One prod game backend (arcane), the proxy, the website, staging and the on-demand test slot.
+Requests follow measured use, not big margins; if RAM gets short later, it is handled then.
+
+Requests and limits come from the manifests in this repo (see [How it is computed](#how-it-is-computed))
+and were checked against 7 days of `container_memory_working_set_bytes` on 2026-12-05.
 
 ## The three layers that keep a VM alive
 
@@ -24,7 +27,7 @@ off when it was written. Assumptions are marked.
    |---|---|---|
    | `system-node-critical`, `system-cluster-critical`, `longhorn-critical` | 2000001000, 2000000000, 1000000000 | Cilium, CoreDNS, CSI, Longhorn (upstream) |
    | `platform-critical` | 1000000 | Argo CD, Vault, VSO, cert-manager, Envoy Gateway and its proxy, Keycloak and its DB, Postgres and its operator, MetalLB, Kyverno admission |
-   | `game-server` | 900000 | Prod servers arcane and nexus, the test slot, Velocity, the prod website API |
+   | `game-server` | 900000 | The prod server arcane, the test slot, Velocity, the prod website API |
    | `observability` | 100000 | Prometheus, Alertmanager, Grafana, Loki, Alloy, node-exporter, kube-state-metrics, CrowdSec agents |
    | none | 0 | Every other app: GitLab, Coder, Immich, Nextcloud, staging... |
    | `batch` | -100000, never preempts | GitLab CI jobs, the photo-ai daily scan |
@@ -38,102 +41,83 @@ off when it was written. Assumptions are marked.
 
 The Minecraft servers are the only pods that cannot shrink. They are **Guaranteed** (every container
 and init container has requests equal to limits, CPU included), so the OOM killer and the kubelet
-pick every other pod first. The limit is the heap plus **3 GiB off-heap** for this pack: metaspace
-and code cache of about 300 mods, direct buffers capped with `-XX:MaxDirectMemorySize=1g` (the
-default is the heap size), GC structures and thread stacks. NMT is on
-(`-XX:NativeMemoryTracking=summary`) to measure the real off-heap use and tune the 3 GiB:
-`kubectl exec -n arffornia-slot deploy/arffornia-slot-minecraft -- jcmd 1 VM.native_memory summary`.
+pick every other pod first. The limit is the heap plus **2.5 GiB off-heap** for this pack:
+metaspace and code cache of about 325 mods, direct buffers capped with `-XX:MaxDirectMemorySize=1g`
+(the default is the heap size), GC structures and thread stacks.
+
+Measured on arcane on 2026-12-05 (12G heap, nobody online, world loaded):
+- live heap after a full GC: 3.8 GiB (`spark heapsummary`);
+- off-heap: 1.7 GiB (total Rss of `/proc/<java pid>/smaps` minus the Rss of the heap mapping; the
+  image is a JRE, so there is no `jcmd`);
+- the pod used 13.6 GiB at p95 over 7 days, almost all of it the 12G heap, which `-Xms` pins.
+
+A 7G heap leaves G1 about 3 GiB above that live set for 5 players loading chunks.
 
 | Pod | Heap (`-Xmx`) | Server container | Sidecar | Pod (request = limit) | CPU |
 |---|---|---|---|---|---|
-| arffornia-server-arcane | 9G (was 12G) | 12Gi | mc-backup 512Mi | 12.5 GiB | 3.5 |
-| arffornia-server-nexus | 9G (was 12G) | 12Gi | none | 12 GiB | 3 |
-| arffornia-slot (on demand) | 8G | 11Gi | none | 11 GiB | 2 |
-| Velocity (Burstable) | 512M | 768Mi / 1Gi | | 0.75 / 1 GiB | |
+| arffornia-server-arcane | 7G (was 12G) | 9.5 GiB | mc-backup 512Mi | 10 GiB | 3.5 |
+| arffornia-slot (on demand) | 6G, starts at 1G | 8.5 GiB | none | 8.5 GiB | 2 |
+| Velocity (Burstable) | 512M | 512Mi / 1Gi | | 0.5 / 1 GiB | |
 
-A 16 GiB worker holds 12.9 GiB of pods next to its DaemonSets, so a 12G heap (15 GiB with its
-off-heap) cannot be guaranteed there. The prod heap went down to 9G; raising it needs a bigger
-worker. A required pod anti-affinity on the label `arffornia.com/memory-class: big-jvm` (all
-namespaces) keeps two of them off the same worker. A fourth big JVM would stay Pending.
+nexus is off (`k8s/apps/arffornia/server/kustomization.yaml`). A required pod anti-affinity on the
+label `arffornia.com/memory-class: big-jvm` (all namespaces) keeps two big JVMs off the same worker.
 
-## Per worker (16 GiB VM)
+Signs the heap is too small once players are on: `Can't keep up!` in the log during play, or
+`spark health --memory` showing the old generation near the max after GCs. Raise
+`minecraftServer.memory` and the limit together (limit = heap + 2.5 GiB).
 
-Assumption: a 16 GiB VM reports about 15.6 GiB of capacity (`MemTotal`). Check it with the first
-command of the runbook and redo the arithmetic if it differs.
+## Per node
 
-| | MiB | GiB |
+The workers are not the same size. Reserves are the same everywhere: allocatable is capacity minus
+1792 MiB (`systemReserved` 512, `kubeReserved` 768, `evictionHard` 512).
+
+| Node | Capacity | Allocatable after the change |
 |---|---|---|
-| Capacity (assumed) | 15974 | 15.6 |
-| `systemReserved` | 512 | 0.5 |
-| `kubeReserved` | 768 | 0.75 |
-| `evictionHard` memory.available | 512 | 0.5 |
-| **Allocatable** | **14182** | **13.85** |
-| `evictionSoft` memory.available (90 s grace) | 1024 | 1.0 |
-| DaemonSets, requests / limits | 966 / 3722 | 0.94 / 3.63 |
-| Left for pods, by request | 13216 | 12.9 |
+| master-node | 7.75 GiB | 6.0 GiB |
+| worker-01 | 15.6 GiB | 13.9 GiB |
+| worker-02 | 23.5 GiB | 21.7 GiB |
+| worker-03 | 19.3 GiB | 17.6 GiB |
+| **Workers** | **58.4 GiB** | **53.2 GiB** |
 
-DaemonSets on each worker (request / limit, MiB): cilium 256/1024, cilium-envoy 64/512,
+DaemonSets on each worker (request / limit, MiB): cilium 448/1024, cilium-envoy 64/512,
 longhorn-manager 200/800, alloy 178/512, crowdsec-agent 128/250, csi-smb-node 60/400,
-metallb speaker 48/128, node-exporter 32/96. Longhorn's instance managers (volume engines and
-replicas) are created by Longhorn without a memory request or limit: assume a few hundred MiB per
-worker of real use that the scheduler does not see.
+metallb speaker 48/128, node-exporter 32/96: about 1.1 GiB of requests per worker.
+Longhorn's instance managers (volume engines and replicas) are created by Longhorn without a
+memory request or limit and use about 1 GiB per worker that the scheduler does not see.
 
-The control plane (master-node) is not in this table: its RAM is not recorded here and it only
-runs DaemonSets and the static control-plane pods. The same reserves apply to it through the
-kubelet ConfigMap.
-
-### Placement with both prod servers up (slot off)
-
-| Worker | Pods | Requests | % of allocatable | Limits | % of allocatable |
-|---|---|---|---|---|---|
-| A | arcane + DaemonSets | 13766 MiB | 97 % | 16522 MiB | 116 % |
-| B | nexus + DaemonSets | 13254 MiB | 93 % | 16010 MiB | 113 % |
-| C | everything else that fits + DaemonSets | 14182 MiB | 100 % | about 37 GiB | about 260 % |
-
-Limits above allocatable on worker C are Burstable pods: if they all peak at once, the kernel
-OOM killer stops some of them inside the pods' cgroup, and the VM stays up. On A and B the
-Guaranteed server is the last candidate.
-
-With the test slot up as well, worker C hosts it (12230 MiB with the DaemonSets, 86 %; limits
-106 %) and almost nothing else fits.
+The control plane (master-node) only runs DaemonSets and the static control-plane pods
+(kube-apiserver about 2 GiB). The same reserves apply to it through the kubelet ConfigMap.
 
 ## Everything else (pods that can land on any worker)
 
 | Group | Requests | Limits |
 |---|---|---|
-| `platform-critical` (incl. Garage 128/128, Envoy proxy 160/1024, 4 PgBouncer pods 100/100 each: operator defaults, assumed) | 5.3 GiB | 13.9 GiB |
+| `platform-critical` (incl. Garage 128/128, Envoy proxy 160/1024, 4 PgBouncer pods 100/100 each: operator defaults, assumed) | 5.5 GiB | 14.6 GiB |
 | `system-*` (cilium-operator, csi-smb controller, CoreDNS x2 at kubeadm's 70/170 MiB) | 0.4 GiB | 2.0 GiB |
-| `game-server` (Velocity, prod website) | 1.25 GiB | 2.0 GiB |
-| `observability` (Prometheus 1.5/3 GiB, Loki, Grafana...) | 2.4 GiB | 5.8 GiB |
+| `game-server` (Velocity, prod website) | 1.0 GiB | 2.0 GiB |
+| `observability` (Prometheus 1.25/2.5 GiB, Loki, Grafana...) | 2.2 GiB | 5.3 GiB |
 | Unclassified apps | 14.2 GiB | 35.4 GiB |
-| **Total** | **23.6 GiB** | **59.2 GiB** |
+| **Total** | **23.3 GiB** | **59.3 GiB** |
 
 Largest unclassified apps (requests / limits): GitLab 5.4 / 12.7 GiB, Coder 4 / 4 GiB (Guaranteed),
 Immich 1.8 / 11.1 GiB, Nextcloud 1.0 / 2.8 GiB, photo-ai 0.6 / 2.1 GiB, staging 0.4 / 1.0 GiB.
 Not counted: CI job pods (2 at a time, 288 MiB / 2.25 GiB each with the helper), Coder workspaces
 (their template lives in Coder, not here), the playtest previews pr1-pr3 when a PR is up.
 
-## What does not fit
+## Does it fit
 
-| Running | Room for "everything else" | Needed | Short |
+| Running | Requests on the workers | Allocatable | Spare |
 |---|---|---|---|
-| arcane only | 26.2 GiB | 23.6 GiB | fits, 2.6 GiB spare |
-| arcane + nexus | 14.2 GiB | 23.6 GiB | **9.4 GiB** |
-| arcane + nexus + slot | 3.2 GiB | 23.6 GiB | **20.4 GiB** |
+| arcane | about 37 GiB (10 + 23.3 + 3.4 of DaemonSets) | 53.2 GiB | about 16 GiB |
+| arcane + test slot | about 45.5 GiB | 53.2 GiB | about 7.5 GiB |
 
-Three workers of 16 GiB hold one big JVM plus every app, not two. The memory the nodes were
-missing on 2026-11-29 was hidden by requests far below real use. With honest requests the
-scheduler no longer overcommits: what does not fit stays Pending, and the priorities pick what
-that is. Unclassified apps go first (the game servers preempt them), then observability. Platform
-pods can preempt a game server, which is right: a game server without Vault or the gateway is
-down anyway.
+Everything fits with the slot up. The limits are above allocatable: Burstable pods that all peak at
+once get OOM-killed inside the pods' cgroup, lowest QoS first, and the VM stays up. If the scheduler
+runs short, the priorities pick what stays Pending: unclassified apps first, then observability.
 
-Ways out, for the owner to pick:
-- more RAM per worker: 24 GiB workers give 3 x 8 GiB more allocatable, enough for both prod
-  servers and every app, and room for the old 12G heap;
-- a fourth worker, which also takes the slot;
-- run one prod backend until there are players (nexus scaled to 0 frees 12 GiB);
-- trim the apps: Coder's 4 GiB request, Immich machine learning, GitLab when unused.
+Ways out if RAM gets short later: a bigger heap for arcane once players need it (it fits on
+worker-02 or worker-03), trim the apps (Coder's 4 GiB request, Immich machine learning, GitLab when
+unused), or more RAM on worker-01.
 
 ## How it is computed
 
@@ -160,6 +144,8 @@ kubectl get pods -A --field-selector status.phase=Pending
 
 In Prometheus, real use against requests per pod, to move requests to the p95 of their working
 set after a week:
-`quantile_over_time(0.95, sum by (namespace, pod) (container_memory_working_set_bytes{container!=""})[7d:5m]) / sum by (namespace, pod) (kube_pod_container_resource_requests{resource="memory"})`.
+`quantile_over_time(0.95, (sum by (namespace, pod) (max by (namespace, pod, container) (container_memory_working_set_bytes{container!="", container!="POD"})))[7d:5m]) / sum by (namespace, pod) (kube_pod_container_resource_requests{resource="memory"})`.
+The `max by container` matters: each container has two cAdvisor series here, and a plain `sum` doubles
+the result.
 Alerts: `NodeMemoryNearEviction` (under 2 GiB available for 2 minutes) and `NodeMemoryEvicting`
 (the node reports MemoryPressure) in `k8s/config/monitoring/rules/nodes-and-containers.yaml`.

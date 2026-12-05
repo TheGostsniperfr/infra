@@ -185,14 +185,14 @@ prometheus:
     # Prometheus had no limit before 2026-12 (docs#83). Its memory grows with active series and
     # WAL replay after a restart, so the limit leaves twice the request: check
     # container_memory_working_set_bytes{pod="prometheus-kube-prometheus-stack-prometheus-0"}
-    # after a week and move the request to its p95.
+    # after a week and move the request to its p95 (1.2 GiB on 2026-12-05, max 1.35 GiB).
     priorityClassName: observability
     resources:
       requests:
         cpu: 200m
-        memory: 1536Mi
+        memory: 1280Mi
       limits:
-        memory: 3Gi
+        memory: 2560Mi
     # 30 days to see capacity trends, capped below the 20Gi volume so it never fills
     retention: 30d
     retentionSize: 17GB

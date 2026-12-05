@@ -33,7 +33,7 @@ Docs: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-reconf
 
 ## 0. Read-only checks first
 
-1. Real capacity of each node, which the budget assumes to be about 15.6 GiB on a 16 GiB VM:
+1. Real capacity of each node, against the table in the budget (7.75, 15.6, 23.5 and 19.3 GiB on 2026-12-05):
    ```sh
    kubectl get nodes -o custom-columns=NODE:.metadata.name,CAPACITY:.status.capacity.memory,ALLOCATABLE:.status.allocatable.memory
    ```
@@ -67,7 +67,8 @@ kubectl -n kube-system create cm kubelet-config --from-file=kubelet=/tmp/kubelet
   | kubectl apply --server-side --force-conflicts -f -
 ```
 
-The diff must show only these keys.
+The diff must show only these keys. The filter is the same for mikefarah yq and the Python yq;
+with the Python one, use `yq -y -i` or it writes JSON.
 
 ## 2. Each node, one at a time
 

@@ -3,15 +3,15 @@
 # A test server holds one or two players on a fresh world. A 6 GiB heap was OOMKilled under 9 and
 # 11 GiB limits on 2026-11-21, before direct buffers were capped (they defaulted to the heap size).
 # With a 4 GiB request the scheduler put it on worker-01, already at 80 % with the prod server, and
-# the node OOM killer stopped it at 5.5 GiB. Now Guaranteed like prod (base values): 8 GiB heap
-# plus 3 GiB off-heap, and the base anti-affinity keeps it off the prod servers' workers.
+# the node OOM killer stopped it at 5.5 GiB. Now Guaranteed like prod (base values): 6 GiB heap
+# plus 2.5 GiB off-heap, and the base anti-affinity keeps it off the prod server's worker.
 # Memory budget: docs/capacity/memory-budget.md
 resources:
   requests:
-    memory: 11Gi
+    memory: 8704Mi
     cpu: "2"
   limits:
-    memory: 11Gi
+    memory: 8704Mi
     cpu: "2"
 
 # The config-updater reads the pack from pack-files (this namespace), not raw GitHub.
@@ -27,8 +27,8 @@ initContainers:
       - configMapRef:
           name: arffornia-slot-config
     resources:
-      requests: {cpu: 500m, memory: 1Gi}
-      limits: {cpu: 500m, memory: 1Gi}
+      requests: {cpu: 500m, memory: 256Mi}
+      limits: {cpu: 500m, memory: 256Mi}
     volumeMounts:
       - name: datadir
         mountPath: /data
@@ -65,9 +65,9 @@ minecraftServer:
   ops: "The_Gost_sniper"
   maxPlayers: 10
   motd: "Arffornia test slot"
-  memory: 8G
-  # The base caps direct buffers and turns NMT on; G1 also returns idle heap (INIT_MEMORY above).
-  jvmXXOpts: "-XX:+UseG1GC -XX:G1PeriodicGCInterval=60000 -XX:MaxHeapFreeRatio=30 -XX:MinHeapFreeRatio=10 -XX:MaxDirectMemorySize=1g -XX:NativeMemoryTracking=summary"
+  memory: 6G
+  # The base caps direct buffers; G1 also returns idle heap (INIT_MEMORY above).
+  jvmXXOpts: "-XX:+UseG1GC -XX:G1PeriodicGCInterval=60000 -XX:MaxHeapFreeRatio=30 -XX:MinHeapFreeRatio=10 -XX:MaxDirectMemorySize=1g"
   serviceType: ClusterIP
   rcon:
     enabled: true

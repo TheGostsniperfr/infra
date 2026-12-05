@@ -81,7 +81,7 @@ prometheus:
 resources:
   requests:
     cpu: 100m
-    memory: 256Mi
+    memory: 448Mi
   limits:
     memory: 1Gi
 initResources:

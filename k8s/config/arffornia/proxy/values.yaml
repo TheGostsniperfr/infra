@@ -15,11 +15,12 @@ replicaCount: 1
 ##
 # Heap 512M (minecraftProxy.memory) plus direct buffers (capped at 256m) and metaspace: the old
 # 512Mi limit equalled the heap, so any off-heap growth meant an OOMKill of every connection.
+# The request is the measured working set (450Mi max over 7 days on 2026-12-05).
 # Memory budget: docs/capacity/memory-budget.md
 resources:
   requests:
     cpu: 250m
-    memory: 768Mi
+    memory: 512Mi
   limits:
     memory: 1Gi
 
