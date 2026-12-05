@@ -31,6 +31,10 @@ metadata:
   namespace: keycloak
 spec:
   replicas: 1
+  # The data volume is ReadWriteOnce: a rolling update starts the new pod first, and it stays
+  # stuck on Multi-Attach when it lands on another node (seen on 2026-12-05).
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: postgres
