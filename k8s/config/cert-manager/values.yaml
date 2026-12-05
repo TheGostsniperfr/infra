@@ -12,6 +12,7 @@ config:
 global:
   leaderElection:
     namespace: cert-manager
+  priorityClassName: platform-critical
 
 # Certificate readiness and expiry, for CertificateNotReady and CertificateExpiringSoon
 # Feature: https://cert-manager.io/docs/devops-tips/prometheus-metrics/
@@ -19,3 +20,32 @@ prometheus:
   enabled: true
   servicemonitor:
     enabled: true
+
+# Memory budget: docs/capacity/memory-budget.md
+resources:
+  requests:
+    cpu: 10m
+    memory: 96Mi
+  limits:
+    memory: 256Mi
+webhook:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+cainjector:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 96Mi
+    limits:
+      memory: 256Mi
+startupapicheck:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 64Mi

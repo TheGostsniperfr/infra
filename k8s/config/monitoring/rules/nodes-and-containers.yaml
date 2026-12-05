@@ -22,6 +22,32 @@ spec:
             summary: "{{ $labels.instance }} drops packets in the kernel backlog"
             description: "{{ $value | humanize }} packets/s dropped because softirq processing cannot keep up. Check CPU steal and softirq load on the node."
 
+    # Node memory, before the kubelet evicts (docs#83). The thresholds follow the kubelet
+    # settings in docs/runbooks/kubelet-memory-reserves.md: soft eviction below 1 GiB available,
+    # hard eviction below 512 MiB. MemAvailable is close to the kubelet's memory.available signal.
+    # Budget: docs/capacity/memory-budget.md
+    # Eviction: https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/
+    - name: homelab.nodes.memory
+      rules:
+        - alert: NodeMemoryNearEviction
+          expr: |
+            (
+              node_memory_MemAvailable_bytes{job="node-exporter"} < 2 * 1024 * 1024 * 1024
+            ) * on (instance) group_left (nodename) node_uname_info{job="node-exporter"}
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.nodename }} has {{ $value | humanize1024 }}B of memory left"
+            description: "Under 2 GiB available. Below 1 GiB the kubelet starts evicting pods above their memory request, lowest priority first. Pods above their request: container_memory_working_set_bytes minus kube_pod_container_resource_requests on that node."
+        - alert: NodeMemoryEvicting
+          expr: kube_node_status_condition{job="kube-state-metrics", condition="MemoryPressure", status="true"} == 1
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.node }} is under memory pressure: the kubelet is evicting pods"
+            description: "memory.available crossed an eviction threshold. Evicted pods: kubectl get events -A --field-selector reason=Evicted. If the node still runs out, the kernel OOM killer acts inside the pods' cgroup."
+
     - name: homelab.containers
       rules:
         # A container near its memory limit has its page cache and mmapped files reclaimed by

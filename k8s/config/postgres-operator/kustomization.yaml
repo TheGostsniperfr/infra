@@ -21,3 +21,12 @@ patches:
       - op: replace
         path: /data/enable_owner_references
         value: "true"
+  # The upstream Deployment already sets requests and limits (250Mi/500Mi).
+  # Memory budget: docs/capacity/memory-budget.md
+  - target:
+      kind: Deployment
+      name: postgres-operator
+    patch: |-
+      - op: add
+        path: /spec/template/spec/priorityClassName
+        value: platform-critical

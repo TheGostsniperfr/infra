@@ -23,3 +23,45 @@ helmCharts:
     releaseName: longhorn-routes
     namespace: longhorn-system
     valuesFile: values-secure-route.yaml
+
+# The chart has no resources value for these: the driver deployer, the UI, the manager's
+# image pre-pull sidecar (`sleep infinity`) and the post-upgrade Job (an Argo CD PostSync hook).
+patches:
+  - target:
+      kind: Deployment
+      name: longhorn-driver-deployer
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/resources
+        value: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 128Mi}}
+      - op: add
+        path: /spec/template/spec/initContainers/0/resources
+        value: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 64Mi}}
+  - target:
+      kind: Deployment
+      name: longhorn-ui
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/resources
+        value: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 128Mi}}
+  - target:
+      kind: DaemonSet
+      name: longhorn-manager
+    patch: |-
+      apiVersion: apps/v1
+      kind: DaemonSet
+      metadata:
+        name: longhorn-manager
+      spec:
+        template:
+          spec:
+            containers:
+              - name: pre-pull-share-manager-image
+                resources: {requests: {cpu: 5m, memory: 8Mi}, limits: {memory: 32Mi}}
+  - target:
+      kind: Job
+      name: longhorn-post-upgrade
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/resources
+        value: {requests: {cpu: 10m, memory: 64Mi}, limits: {memory: 256Mi}}

@@ -1,0 +1,34 @@
+# Who keeps running when memory runs out. The scheduler preempts lower classes to place a pending
+# pod, and the kubelet evicts lower classes first under node memory pressure. Pods without a class
+# get 0, between observability and batch. Classes and the node budget: docs/capacity/memory-budget.md
+# Feature: https://kubernetes.io/docs/concepts/scheduling-eviction/pod-priority-preemption/
+# system-node-critical and system-cluster-critical (Cilium, CoreDNS, CSI) and longhorn-critical
+# stay above all of these.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: platform-critical
+value: 1000000
+description: "Shared infrastructure every app depends on: GitOps, secrets, ingress, identity, databases, S3, admission."
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: game-server
+value: 900000
+description: "Arffornia game servers, their proxy and the APIs they call while players are connected."
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: observability
+value: 100000
+description: "Metrics, logs, alerting and CrowdSec. Above unclassified apps so the alerts that report memory pressure survive it."
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: batch
+value: -100000
+preemptionPolicy: Never
+description: "CI jobs, previews and periodic jobs: wait for free memory, never preempt, evicted first."

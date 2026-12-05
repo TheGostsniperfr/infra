@@ -25,6 +25,8 @@ secrets:
     registrationTokenKey: registration_token
 
 agent:
+  # Evicted before the apps it watches. Memory budget: docs/capacity/memory-budget.md
+  priorityClassName: observability
   # Feature: https://docs.crowdsec.net/docs/next/configuration/crowdsec_configuration#auto_registration
   # The init container waits with nc on lapiHost:lapiPort, then registers against lapiURL
   lapiURL: http://192.168.1.4:8080

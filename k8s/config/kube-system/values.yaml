@@ -1,6 +1,12 @@
 # Default 2, but need to ask for this kind of thing what's the real needs for HA or is ok ? because it's an operator
 operator:
   replicas: 1
+  resources:
+    requests:
+      cpu: 25m
+      memory: 96Mi
+    limits:
+      memory: 384Mi
   prometheus:
     serviceMonitor:
       enabled: true
@@ -68,3 +74,26 @@ prometheus:
     enabled: true
     interval: 30s
     trustCRDsExist: true
+
+# Memory: requests are the usual working set, limits stay generous because an OOMKilled agent
+# stops policy and endpoint updates on its node. Budget: docs/capacity/memory-budget.md
+# Chart: https://github.com/cilium/cilium/blob/v1.19.3/install/kubernetes/cilium/values.yaml
+resources:
+  requests:
+    cpu: 100m
+    memory: 448Mi
+  limits:
+    memory: 1Gi
+initResources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 256Mi
+envoy:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 512Mi

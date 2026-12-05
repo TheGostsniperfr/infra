@@ -84,6 +84,8 @@ singleBinary:
     enabled: true
     storageClass: longhorn
     size: 10Gi
+  # Memory budget: docs/capacity/memory-budget.md
+  priorityClassName: observability
   resources:
     requests:
       cpu: 100m
@@ -92,6 +94,12 @@ singleBinary:
       memory: 1Gi
 
 sidecar:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 192Mi
   rules:
     enabled: true
     label: loki_rule

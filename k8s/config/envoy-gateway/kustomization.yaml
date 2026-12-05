@@ -19,5 +19,17 @@ helmCharts:
     version: 1.7.2
     releaseName: envoy-gateway-system
     namespace: envoy-gateway-system
-    # valuesFile: values.yaml
     includeCRDs: true
+    # The controller's own resources are the chart defaults (256Mi/1Gi).
+    # Memory budget: docs/capacity/memory-budget.md
+    valuesInline:
+      deployment:
+        priorityClassName: platform-critical
+      certgen:
+        job:
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi

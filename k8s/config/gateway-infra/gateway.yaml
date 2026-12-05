@@ -11,6 +11,18 @@ spec:
         type: LoadBalancer
         annotations:
           metallb.universe.tf/loadBalancerIPs: 192.168.1.241
+      # Every route goes through this proxy. The chart default requests 512Mi and sets no limit.
+      # Memory budget: docs/capacity/memory-budget.md
+      envoyDeployment:
+        pod:
+          priorityClassName: platform-critical
+        container:
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 1Gi
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: GatewayClass
