@@ -106,6 +106,23 @@ nixos-rebuild switch --flake ~/.dotfiles#edge --target-host root@192.168.1.4
 edge starts with the host (`start_on_boot`, startup order 1). The host is woken by the Bbox
 WOL proxy (Réglages avancés > Accès à distance, ports 7 and 9).
 
+## Existing VMs (`vms.tf`)
+
+The Kubernetes nodes (101 to 104), the NixOS workstation (108) and Windows-SSD (112) predate this
+root. They are adopted with `import` blocks, without being recreated:
+
+1. Generate their configuration from the live VMs:
+   ```sh
+   terraform plan -generate-config-out=vms_generated.tf \
+     -var-file=<(sops decrypt --input-type json --output-type binary ~/.dotfiles/secrets/homelab-tfvars.json)
+   ```
+2. Move the generated resources into `vms.tf`, readable, with `prevent_destroy`.
+3. `terraform plan` again: it must show 6 imports and **no** change. Fix `vms.tf` until it does.
+4. `terraform apply` records them in the state. Nothing changes on Proxmox.
+
+Changes to the VMs come in later PRs, one VM at a time: the state is in Garage, which runs on
+the Kubernetes VMs, so an apply that restarts them all would lose its own backend.
+
 ## Manual steps that stay manual
 
 - Tailnet Lock: enabled from trusted devices (`tailscale lock init`), it cannot be done by Terraform.
