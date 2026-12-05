@@ -51,7 +51,6 @@ data:
 
   # Progression graph viewer (/progression) on the published snapshot and real player state.
   # Staging has no item renders: they are served from the production site.
-  PROGRESSION_VIEWER: "api"
   PROGRESSION_ICON_BASE: "https://arffornia.com/images/item_textures/"
 
   # Weekly streak rewards as crate keys (website#167); staging only until validated.

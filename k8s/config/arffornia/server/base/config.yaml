@@ -22,9 +22,6 @@ data:
   # Used by the provisioned configs as ${CFG_API_BASE_URL}.
   CFG_API_BASE_URL: "http://arffornia-website-chart.arffornia-website.svc.cluster.local/api"
 
-  # Arffornia mod: one-shot recipe migration, only enable on purpose (see Arffornia_Provisioning #23)
-  CFG_MIGRATE_ON_STARTUP: "false"
-
   NEOFORGE_VERSION: "21.1.172"
   CREATE_CONSOLE_IN_PIPE: "true"
   ALLOW_FLIGHT: "true"

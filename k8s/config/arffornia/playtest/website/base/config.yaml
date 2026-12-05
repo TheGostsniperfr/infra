@@ -38,5 +38,4 @@ data:
   AZURE_OAUTH_REDIRECT_URI: "https://unset.arffornia.com/login/connect"
 
   # Progression graph viewer (/progression) on the published snapshot, as on staging.
-  PROGRESSION_VIEWER: "api"
   PROGRESSION_ICON_BASE: "https://arffornia.com/images/item_textures/"
