@@ -108,6 +108,8 @@ Nothing here touches the prod database.
 kubectl -n keycloak run kc-restore-test --restart=Never --image=postgres:15 \
   --env=POSTGRES_USER=keycloak --env=POSTGRES_DB=keycloak --env=POSTGRES_PASSWORD=scratch
 kubectl -n keycloak wait --for=condition=Ready pod/kc-restore-test
+# Ready comes before initdb has finished: wait for the server itself
+kubectl -n keycloak exec kc-restore-test -- sh -c 'until pg_isready -U keycloak -h 127.0.0.1; do sleep 1; done'
 kubectl -n keycloak cp ./keycloak.dump kc-restore-test:/tmp/keycloak.dump
 kubectl -n keycloak exec kc-restore-test -- pg_restore -U keycloak -d keycloak --no-owner --exit-on-error /tmp/keycloak.dump
 # Compare with prod: same query against deploy/keycloak-db
