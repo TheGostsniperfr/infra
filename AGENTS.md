@@ -85,6 +85,8 @@ Keycloak and Cloudflare. Read this before changing anything here.
 
 ## Storage and backups (state after the 2026-10-31 recovery)
 - S3 is Garage only (`garage-s3` namespace, `https://s3.arffornia.com`). It holds the buckets
-  `tf-state`, `longhorn`, `postgres-backups`, `user-avatars` and the `gitlab-*` buckets. MinIO and AWS are gone.
+  `tf-state`, `longhorn`, `postgres-backups`, `keycloak-backups`, `user-avatars` and the `gitlab-*` buckets. MinIO and AWS are gone.
 - Garage runs a single node with replication factor 1. Longhorn snapshots its volumes every
   night (`k8s/config/longhorn/recurring-job-garage.yaml`, group `garage`).
+- The Keycloak database (plain Deployment) is dumped nightly to `keycloak-backups` and
+  snapshotted by Longhorn (group `keycloak-db`). Restore: `k8s/config/keycloak/README.md`.

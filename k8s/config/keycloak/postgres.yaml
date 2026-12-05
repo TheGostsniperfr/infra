@@ -3,6 +3,11 @@ kind: PersistentVolumeClaim
 metadata:
   name: postgres-pvc
   namespace: keycloak
+  # Nightly Longhorn snapshot (k8s/config/longhorn/recurring-job-keycloak-db.yaml): Longhorn
+  # copies the group label of a PVC with `source: enabled` onto its volume.
+  labels:
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/keycloak-db: enabled
 spec:
   accessModes:
     - ReadWriteOnce

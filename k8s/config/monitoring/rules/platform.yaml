@@ -168,3 +168,19 @@ spec:
           annotations:
             summary: "BPF map {{ $labels.map_name }} is {{ $value | humanizePercentage }} full on {{ $labels.pod }}"
             description: "When the map is full, new connections or endpoints are dropped. Raise its size in the Cilium values."
+
+    # Logical database backups run by CronJobs. A failed Job also fires the mixin's KubeJobFailed.
+    # Metrics: https://github.com/kubernetes/kube-state-metrics/blob/main/docs/metrics/workload/cronjob-metrics.md
+    - name: platform.backups
+      rules:
+        # Daily at 02:30 UTC: 26 h leaves room for a slow or retried run
+        - alert: KeycloakBackupMissing
+          expr: |
+            time() - kube_cronjob_status_last_successful_time{namespace="keycloak", cronjob="keycloak-db-backup"} > 26 * 3600
+            or absent(kube_cronjob_status_last_successful_time{namespace="keycloak", cronjob="keycloak-db-backup"})
+          for: 30m
+          labels:
+            severity: critical
+          annotations:
+            summary: "No successful Keycloak database backup for 26 hours"
+            description: "Check `kubectl -n keycloak get jobs` and the logs of the last keycloak-db-backup Job (containers dump and upload). Runbook: k8s/config/keycloak/README.md, Database backups."

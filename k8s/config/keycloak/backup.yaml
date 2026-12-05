@@ -1,0 +1,145 @@
+# Daily logical backup of the Keycloak database to Garage, bucket keycloak-backups.
+# Restore runbook: README.md, "Database backups".
+#
+# Garage key: postgres-backup-key, shared with the Zalando cluster, until a dedicated key is
+# in Vault (README.md). The roles of the vault-secrets-operator are all bound to the operator's
+# own service account, so postgres-role can be used from this namespace.
+# Vault path: kvv2/garage-s3/postgres-backup-key  keys: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY
+apiVersion: ricoberger.de/v1alpha1
+kind: VaultSecret
+metadata:
+  name: keycloak-backup-s3-credentials
+  namespace: keycloak
+spec:
+  path: kvv2/garage-s3/postgres-backup-key
+  vaultRole: postgres-role
+  keys:
+    - AWS_ACCESS_KEY_ID
+    - AWS_SECRET_ACCESS_KEY
+  type: Opaque
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: keycloak-db-backup
+  namespace: keycloak
+spec:
+  # 02:30 UTC, after the 02:15 Longhorn snapshot of the same volume
+  schedule: "30 2 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      ttlSecondsAfterFinished: 604800
+      template:
+        metadata:
+          labels:
+            app: keycloak-db-backup
+        spec:
+          restartPolicy: Never
+          priorityClassName: batch
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            fsGroup: 999
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: dump
+              # Same tag as the server in postgres.yaml: pg_dump must not be older than it
+              image: postgres:15
+              env:
+                - name: PGHOST
+                  value: keycloak-rw
+                - name: PGUSER
+                  value: keycloak
+                - name: PGDATABASE
+                  value: keycloak
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: keycloak-db-secret
+                      key: password
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  name="keycloak-$(date -u +%Y%m%dT%H%M%SZ).dump"
+                  pg_dump -Fc -f "/backup/$name"
+                  # A truncated archive fails here rather than at restore time
+                  pg_restore --list "/backup/$name" > /dev/null
+                  echo "$name" > /backup/name
+                  ls -l "/backup/$name"
+              resources:
+                requests:
+                  cpu: 20m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+          containers:
+            - name: upload
+              image: rclone/rclone:1.75.2
+              env:
+                - name: HOME
+                  value: /backup
+                - name: RCLONE_CONFIG_GARAGE_TYPE
+                  value: s3
+                - name: RCLONE_CONFIG_GARAGE_PROVIDER
+                  value: Other
+                - name: RCLONE_CONFIG_GARAGE_ENDPOINT
+                  value: http://garage.garage-s3.svc.cluster.local:3900
+                - name: RCLONE_CONFIG_GARAGE_REGION
+                  value: garage
+                - name: RCLONE_CONFIG_GARAGE_FORCE_PATH_STYLE
+                  value: "true"
+                - name: RCLONE_CONFIG_GARAGE_ENV_AUTH
+                  value: "true"
+                - name: RETAIN
+                  value: "30"
+              envFrom:
+                - secretRef:
+                    name: keycloak-backup-s3-credentials
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  name="$(cat /backup/name)"
+                  rclone copyto "/backup/$name" "garage:keycloak-backups/daily/$name"
+                  rclone lsl "garage:keycloak-backups/daily/$name"
+                  # Names sort by date: keep the newest $RETAIN, whatever their age, so a run
+                  # of failed nights never empties the bucket.
+                  rclone lsf --files-only "garage:keycloak-backups/daily/" | sort | head -n "-$RETAIN" |
+                    while read -r old; do
+                      rclone deletefile "garage:keycloak-backups/daily/$old"
+                      echo "deleted $old"
+                    done
+              resources:
+                requests:
+                  cpu: 20m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+          volumes:
+            - name: backup
+              emptyDir:
+                sizeLimit: 512Mi

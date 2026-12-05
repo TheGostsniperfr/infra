@@ -1,0 +1,16 @@
+# Retention only deletes the snapshots this job created: hand-made ones such as
+# before-restore-1605 are kept.
+# Feature: https://longhorn.io/docs/1.11.1/snapshots-and-backups/scheduling-backups-and-snapshots/
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: keycloak-db-snapshot
+  namespace: longhorn-system
+spec:
+  name: keycloak-db-snapshot
+  task: snapshot
+  cron: "15 2 * * *"
+  retain: 7
+  concurrency: 1
+  groups:
+    - keycloak-db
