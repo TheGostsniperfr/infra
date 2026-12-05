@@ -6,58 +6,105 @@
   ],
   "minimumReleaseAge": "14 days",
   "argocd": {
-    "fileMatch": ["k8s/apps/.*\\.yaml$"]
+    "fileMatch": [
+      "k8s/apps/.*\\.yaml$"
+    ]
   },
   "kustomize": {
-    "fileMatch": ["k8s/config/.*/kustomization\\.yaml$"]
+    "fileMatch": [
+      "k8s/config/.*/kustomization\\.yaml$"
+    ]
   },
   "helm-values": {
-    "fileMatch": ["k8s/config/.*/values.*\\.yaml$"]
+    "fileMatch": [
+      "k8s/config/.*/values.*\\.yaml$"
+    ]
   },
   "terraform": {
-    "fileMatch": ["terraform/.*\\.tf$"]
+    "fileMatch": [
+      "terraform/.*\\.tf$"
+    ]
   },
   "packageRules": [
     {
-      "matchUpdateTypes": ["minor", "patch"],
-      "matchDatasources": ["helm"],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "matchDatasources": [
+        "helm"
+      ],
       "groupName": "Helm Charts (Minor & Patch)"
     },
     {
-      "matchUpdateTypes": ["minor", "patch"],
-      "matchDatasources": ["terraform-provider"],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "matchDatasources": [
+        "terraform-provider"
+      ],
       "groupName": "Terraform Providers (Minor & Patch)"
     },
     {
-      "matchUpdateTypes": ["minor", "patch"],
-      "matchDatasources": ["docker"],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
       "groupName": "Docker Images (Minor & Patch)"
     },
     {
-      "matchPackageNames": ["plexinc/pms-docker"],
+      "matchPackageNames": [
+        "plexinc/pms-docker"
+      ],
       "allowedVersions": "/^\\d+\\.\\d+\\.\\d+\\.\\d+-[0-9a-f]+$/"
-    }
- ,
+    },
     {
       "description": "Our own website releases: no waiting period, both images in one PR, any day",
-      "matchPackageNames": ["ghcr.io/arffornia/arffornia_website", "ghcr.io/arffornia/nginx_arffornia_website"],
+      "matchPackageNames": [
+        "ghcr.io/arffornia/arffornia_website",
+        "ghcr.io/arffornia/nginx_arffornia_website"
+      ],
       "minimumReleaseAge": "0 days",
       "groupName": "Arffornia website",
-      "schedule": ["at any time"]
+      "schedule": [
+        "at any time"
+      ]
     },
     {
       "description": "Website images are tracked by the annotated regex manager only, so they are not bumped twice",
-      "matchManagers": ["helm-values"],
-      "matchPackageNames": ["ghcr.io/arffornia/arffornia_website", "ghcr.io/arffornia/nginx_arffornia_website"],
+      "matchManagers": [
+        "helm-values"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/arffornia/arffornia_website",
+        "ghcr.io/arffornia/nginx_arffornia_website"
+      ],
       "enabled": false
+    },
+    {
+      "description": "Envoy Gateway 1.8+ CRDs need Kubernetes 1.32+ (CEL rules); the cluster runs 1.30.",
+      "matchPackageNames": [
+        "docker.io/envoyproxy/gateway-helm",
+        "envoyproxy/gateway-helm",
+        "gateway-helm"
+      ],
+      "allowedVersions": "<1.8.0"
     }
   ],
-  "schedule": ["before 5am on monday"],
+  "schedule": [
+    "before 5am on monday"
+  ],
   "prConcurrentLimit": 5,
   "customManagers": [
     {
       "customType": "regex",
-      "fileMatch": ["values.*\\.yaml$"],
+      "fileMatch": [
+        "values.*\\.yaml$"
+      ],
       "matchStrings": [
         "#\\s*renovate:\\s*datasource=(?<datasource>.*?) depName=(?<depName>.*?)( versioning=(?<versioning>.*?))?\\s+.*?:\\s*[\"']?(?<currentValue>[^\"'\\s]+)[\"']?"
       ]
