@@ -15,7 +15,6 @@ data:
   # The staging website, inside the cluster. pack-files also rewrites the API URL in the
   # Arffornia mod config to this value (profile.yaml).
   CFG_API_BASE_URL: "http://arffornia-website-chart.arffornia-staging.svc.cluster.local/api"
-  CFG_MIGRATE_ON_STARTUP: "false"
   CFG_SERVER_DISPLAY_NAME: "Test slot"
   CFG_SERVER_ID: "slot"
   CFG_BLUEMAP_WEBAPP_ENABLED: "false"
