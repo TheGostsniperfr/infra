@@ -397,6 +397,27 @@ resource "vault_kv_secret_v2" "garage_postgres_backup_credentials" {
   })
 }
 
+# Keycloak database dumps key, bucket keycloak-backups
+variable "garage_keycloak_backup_access_key_var" {
+  description = "Garage S3 access key for the Keycloak database dumps."
+  type        = string
+  sensitive   = true
+}
+variable "garage_keycloak_backup_secret_key_var" {
+  description = "Garage S3 secret key for the Keycloak database dumps."
+  type        = string
+  sensitive   = true
+}
+
+resource "vault_kv_secret_v2" "garage_keycloak_backup_credentials" {
+  mount = vault_mount.kvv2.path
+  name  = "garage-s3/keycloak-backup-key"
+  data_json = jsonencode({
+    AWS_ACCESS_KEY_ID     = var.garage_keycloak_backup_access_key_var
+    AWS_SECRET_ACCESS_KEY = var.garage_keycloak_backup_secret_key_var
+  })
+}
+
 # Longhorn backup key
 variable "garage_longhorn_backup_access_key_var" {
   description = "Garage S3 access key for longhorn backups."
