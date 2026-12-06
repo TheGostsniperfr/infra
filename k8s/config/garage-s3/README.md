@@ -8,7 +8,7 @@ Current buckets:
 - `postgres-backups` - PostgreSQL WAL-G backups
 - `keycloak-backups` - Keycloak database dumps (k8s/config/keycloak, `postgres-backup-key` read/write)
 - `user-avatars` - Website user avatar storage
-- `item-icons` - Item icons by registry id (website access on), served at `https://staging.arffornia.com/icons/`
+- `item-icons` - Item icons by registry id (website access on), served at `https://arffornia.com/icons/` and `https://staging.arffornia.com/icons/`
   by the `item-icons` route; filled by Arffornia_Website `scripts/icons/publish.sh`
 - `loki` - Loki log chunks, index and ruler data (k8s/config/logging)
 - `gitlab-*` - GitLab object storage: `gitlab-lfs`, `gitlab-artifacts`, `gitlab-uploads`,

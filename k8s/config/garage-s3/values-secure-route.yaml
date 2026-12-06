@@ -26,6 +26,7 @@ routes:
   # Clients add ?v=<hash from manifest.json> so a week of caching never serves a stale icon.
   item-icons:
     hostnames:
+      - "arffornia.com"
       - "staging.arffornia.com"
       # Playtest website slots run the same progression viewer.
       - "pr1.arffornia.com"
