@@ -62,18 +62,17 @@ nightly copies, both in Git:
 `KeycloakBackupMissing` (`k8s/config/monitoring/rules/platform.yaml`) fires when no backup
 succeeded for 26 h; a failed Job also fires `KubeJobFailed`.
 
-Steps outside Git, done on 2026-12-05:
+Steps outside Git, done on 2026-12-05 and 2026-12-06:
 
 ```sh
 kubectl exec -n garage-s3 garage-0 -c garage -- /garage bucket create keycloak-backups
-kubectl exec -n garage-s3 garage-0 -c garage -- /garage bucket allow keycloak-backups --read --write --key postgres-backup-key
+kubectl exec -n garage-s3 garage-0 -c garage -- /garage key create keycloak-backup-key
+kubectl exec -n garage-s3 garage-0 -c garage -- /garage bucket allow keycloak-backups --read --write --key keycloak-backup-key
 ```
 
-The bucket uses `postgres-backup-key`, shared with the Zalando cluster. To give it its own key:
-create `keycloak-backup-key` in Garage, allow it on `keycloak-backups`, add it to Terraform
-like `garage-s3/postgres-backup-key` (`terraform/secret_templates.tf`, a policy and
-`keycloak-role` access), apply, then point the VaultSecret in `backup.yaml` at it and remove
-`postgres-backup-key` from the bucket.
+The bucket has its own key, `keycloak-backup-key`. Its ID and secret are in the sops tfvars
+(`garage_keycloak_backup_*_var`); Terraform writes them to Vault at
+`kvv2/garage-s3/keycloak-backup-key`, readable with `keycloak-role` (`terraform/policies/keycloak.hcl`).
 
 ### Run a backup now
 

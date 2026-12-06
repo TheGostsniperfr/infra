@@ -1,18 +1,16 @@
 # Daily logical backup of the Keycloak database to Garage, bucket keycloak-backups.
 # Restore runbook: README.md, "Database backups".
 #
-# Garage key: postgres-backup-key, shared with the Zalando cluster, until a dedicated key is
-# in Vault (README.md). The roles of the vault-secrets-operator are all bound to the operator's
-# own service account, so postgres-role can be used from this namespace.
-# Vault path: kvv2/garage-s3/postgres-backup-key  keys: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY
+# Garage key: keycloak-backup-key, used by this bucket only.
+# Vault path: kvv2/garage-s3/keycloak-backup-key  keys: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY
 apiVersion: ricoberger.de/v1alpha1
 kind: VaultSecret
 metadata:
   name: keycloak-backup-s3-credentials
   namespace: keycloak
 spec:
-  path: kvv2/garage-s3/postgres-backup-key
-  vaultRole: postgres-role
+  path: kvv2/garage-s3/keycloak-backup-key
+  vaultRole: keycloak-role
   keys:
     - AWS_ACCESS_KEY_ID
     - AWS_SECRET_ACCESS_KEY
