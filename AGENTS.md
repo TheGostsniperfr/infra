@@ -59,6 +59,8 @@ Keycloak and Cloudflare. Read this before changing anything here.
 - English, Conventional Commits, one concern per PR. Never push to `main`. PRs that were applied
   with Terraform say "Applied on <date>" in their body. Open infra PRs may lag behind `main`: merge
   `main` into them, never force-push.
+- Agents never merge: main syncs to production. Leave every PR open for Brian.
+- Owner decisions: docs/decisions/log.md in Arffornia/docs.
 
 ## Writing values files and manifests
 `k8s/config/gitlab/` is the reference for the style below.
