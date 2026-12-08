@@ -1,0 +1,6 @@
+[plugins."io.containerd.cri.v1.runtime".containerd.runtimes.${name}]
+  runtime_type = "io.containerd.kata.v2"
+  privileged_without_host_devices = true
+  pod_annotations = ${pod_annotations}
+[plugins."io.containerd.cri.v1.runtime".containerd.runtimes.${name}.options]
+  ConfigPath = "/etc/${name}/configuration.toml"

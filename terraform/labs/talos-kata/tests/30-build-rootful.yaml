@@ -1,0 +1,48 @@
+# Fallback if rootless still fails: the current nfra setup (rootful, privileged inside the VM)
+# minus the loop device, the state dir being a block-plain emptyDir.
+#   kubectl apply -f 00-namespace.yaml -f 30-build-rootful.yaml
+#   kubectl -n kata-lab logs -f job/build-rootful
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: build-rootful
+  namespace: kata-lab
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      runtimeClassName: kata-build
+      restartPolicy: Never
+      containers:
+        - name: buildkit
+          image: moby/buildkit:v0.35.1
+          command: [/bin/sh, -c]
+          args:
+            - |
+              set -e
+              buildkitd --addr unix:///tmp/bk.sock > /tmp/buildkitd.log 2>&1 &
+              until buildctl --addr unix:///tmp/bk.sock debug workers > /dev/null 2>&1; do sleep 1; done
+              echo "== state dir"; grep ' /var/lib/buildkit ' /proc/mounts || true
+              echo "== worker"; buildctl --addr unix:///tmp/bk.sock debug workers -v | grep -i snapshotter || true
+              start=$(date +%s)
+              buildctl --addr unix:///tmp/bk.sock build \
+                --frontend dockerfile.v0 --local context=/context --local dockerfile=/context \
+                --output type=image,name=lab.local/backend:test,push=false \
+                || { tail -n 30 /tmp/buildkitd.log; exit 1; }
+              echo "== build took $(( $(date +%s) - start )) s"
+          securityContext:
+            # Privileged in the VM only: the kata handlers set privileged_without_host_devices
+            privileged: true
+          resources:
+            requests: { cpu: "1", memory: 3Gi }
+            limits: { cpu: "2", memory: 3Gi }
+          volumeMounts:
+            - { name: context, mountPath: /context }
+            - { name: state, mountPath: /var/lib/buildkit }
+      volumes:
+        - name: context
+          configMap:
+            name: build-context
+        - name: state
+          emptyDir:
+            sizeLimit: 12Gi
