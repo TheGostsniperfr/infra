@@ -48,6 +48,10 @@ Docs: https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-reconf
    free -g; journalctl -k --since 2026-11-29 --until 2026-11-30 | grep -i -E 'oom|killed process'
    ```
    For a Kubernetes worker, `balloon: 0` (the kubelet reads its capacity once, at start).
+   If the guests' disks are on ZFS, the ARC also takes host RAM (`cat /sys/module/zfs/parameters/zfs_arc_max`,
+   0 means half the RAM on older installs): count it in `host.reserved_gib`. Write the host RAM
+   and the real guest sizes into `docs/capacity/memory-budget.yaml`, so `make memory-budget`
+   checks them.
 
 ## 1. The ConfigMap
 

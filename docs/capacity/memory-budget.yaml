@@ -1,0 +1,68 @@
+# Inputs of `make memory-budget` (tools/memory-budget), explained in memory-budget.md.
+# Pod requests and limits come from the rendered manifests. This file holds what they cannot say:
+# the Proxmox host and its guests, the kubelet reserves, the node sizes and the pods made outside Git.
+
+host:
+  name: proxmox
+  # Not recorded in any repo. Read it with `free -g` on the host (runbook kubelet-memory-reserves,
+  # step 0.3) and set it here: until then the host check only warns.
+  memory_gib: null
+  # Proxmox itself, plus the ZFS ARC if the guests' disks are on ZFS (check zfs_arc_max).
+  reserved_gib: 4
+
+# Memory configured on each guest in Proxmox. The workers are not managed as code: their sizes are
+# the node MemTotal rounded up (kubectl, 2026-12-09). Confirm them with `qm config <id>`.
+guests:
+  - {name: master-node, memory_gib: 8, balloon_mib: 0, kubernetes: true, source: "kubectl, 2026-12-09"}
+  - {name: worker-01, memory_gib: 16, balloon_mib: 0, kubernetes: true, source: "kubectl, 2026-12-09"}
+  - {name: worker-02, memory_gib: 24, balloon_mib: 0, kubernetes: true, source: "kubectl, 2026-12-09"}
+  - {name: worker-03, memory_gib: 20, balloon_mib: 0, kubernetes: true, source: "kubectl, 2026-12-09"}
+  - {name: edge, memory_gib: 1.5, balloon_mib: 0, kubernetes: false, source: terraform/homelab/edge.tf}
+
+# Same values as the kubelet-config ConfigMap (runbook kubelet-memory-reserves.md).
+kubelet:
+  system_reserved: 512Mi
+  kube_reserved: 768Mi
+  eviction_hard: 512Mi
+
+# Share of each worker's allocatable kept free: the scheduler does not pack as tightly as this
+# check, and a RollingUpdate runs one extra pod for a while.
+headroom_percent: 5
+
+# status.capacity.memory from `kubectl get nodes`, 2026-12-09.
+nodes:
+  - {name: master-node, capacity: 8131756Ki, control_plane: true}
+  - {name: worker-01, capacity: 16375540Ki}
+  - {name: worker-02, capacity: 24608468Ki}
+  - {name: worker-03, capacity: 20276960Ki}
+
+outside_git:
+  # Rendered like the Applications: what the ApplicationSets deploy from this repo.
+  paths:
+    - {path: k8s/config/arffornia/playtest/pack, namespace: arffornia-slot}   # test slot (big JVM)
+    - {path: k8s/config/arffornia/playtest/website/overlays/pr1, namespace: arffornia-pr1}
+    - {path: k8s/config/arffornia/playtest/website/overlays/pr2, namespace: arffornia-pr2}
+    - {path: k8s/config/arffornia/playtest/website/overlays/pr3, namespace: arffornia-pr3}
+  per_worker:
+    # Created by Longhorn with no request; measured about 1 GiB per worker (memory-budget.md).
+    - {name: longhorn-instance-manager, request: 1Gi}
+  pods:
+    # Chart from the Garage repo (script/helm/garage), values in k8s/config/garage-s3.
+    - {name: garage, request: 128Mi, limit: 128Mi}
+    # Two concurrent jobs, build container plus helper (k8s/config/gitlab/values.yaml).
+    - {name: gitlab-ci-job, count: 2, request: 288Mi, limit: 2304Mi}
+    # Made by Envoy Gateway from the EnvoyProxy in k8s/config/gateway-infra/gateway.yaml, plus its
+    # shutdown-manager.
+    - {name: envoy-proxy, request: 160Mi, limit: 1Gi}
+    # kubeadm's CoreDNS Deployment, not in Git.
+    - {name: coredns, count: 2, request: 70Mi, limit: 170Mi}
+    # playtest-website ApplicationSet: the Arffornia_Website chart (two containers per slot) with
+    # k8s/config/arffornia/playtest/website/values.yaml, pr1 to pr3 all up.
+    - {name: playtest-website, count: 3, request: 256Mi, limit: 576Mi}
+    # app-platform-teams ApplicationSet: team demo, app timetrack (charts/app 2 x 128Mi plus
+    # charts/app-database 256Mi).
+    - {name: platform-demo-timetrack, request: 512Mi, limit: 1Gi}
+
+# Containers allowed without a memory request or limit: `<kind> <namespace>/<name>/<container>`,
+# shell globs, with the reason after `#`. Objects without a namespace take their Application's.
+allow_no_limit: []
