@@ -172,7 +172,8 @@ func cpuMillis(q string) (int64, error) {
 	if err != nil {
 		return 0, fmt.Errorf("cpu %q: %w", q, err)
 	}
-	return int64(math.Ceil(f * unit)), nil
+	// Rounded to 1e-6 first, so float noise in "4.03" * 1000 does not become 4031.
+	return int64(math.Ceil(math.Round(f*unit*1e6) / 1e6)), nil
 }
 
 // mustQuantity is only called on quantities parseBudget or the tests already checked.

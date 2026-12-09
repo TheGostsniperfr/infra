@@ -429,7 +429,7 @@ func TestCPUMillis_RoundsUpLikeTheAPIServer(t *testing.T) {
 		in   string
 		want int64
 	}{
-		{"1", 1000}, {"1000m", 1000}, {"0.5", 500}, {"0.5m", 1}, {"2k", 2_000_000}, {"", 0},
+		{"1", 1000}, {"1000m", 1000}, {"4.03", 4030}, {"0.5", 500}, {"0.5m", 1}, {"2k", 2_000_000}, {"", 0},
 	}
 	for _, tt := range tests {
 		t.Run(tt.in, func(t *testing.T) {
