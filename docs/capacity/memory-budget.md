@@ -119,6 +119,32 @@ Ways out if RAM gets short later: a bigger heap for arcane once players need it 
 worker-02 or worker-03), trim the apps (Coder's 4 GiB request, Immich machine learning, GitLab when
 unused), or more RAM on worker-01.
 
+## The check in CI
+
+`make memory-budget` (`tools/memory-budget`, run by `.github/workflows/memory-budget.yml` on every
+PR that touches `k8s/`, `charts/` or the inputs) renders what Argo CD deploys and fails when:
+
+- a pod no longer fits: every replica is placed on the workers, biggest first, on the worker with
+  the most free memory, with 5 % of each worker's allocatable kept free and the DaemonSets and
+  Longhorn's instance managers taken off every worker first. Big JVMs never share a worker;
+- a long-running container has no memory request or limit (exceptions go in `allow_no_limit`,
+  with the reason);
+- a pod labelled `arffornia.com/memory-class: big-jvm` is not Guaranteed;
+- a Kubernetes VM has a Proxmox balloon, or the guests plus the host reserve outgrow the
+  Proxmox host.
+
+What it cannot read from the manifests is in
+[memory-budget.yaml](memory-budget.yaml): node capacities, kubelet reserves, the Proxmox host and
+its guests, and the pods made outside Git (Garage's remote chart, CI jobs, the ApplicationSets'
+paths). Update it when a VM is resized. **The host RAM is not recorded anywhere yet**: until
+`host.memory_gib` is set, the host check only warns. The guests add up to 69.5 GiB
+(master 8, workers 16 + 24 + 20, edge 1.5).
+
+The check proves the budget is possible, not that the scheduler found it: on 2026-12-09
+worker-01 had 96 % and worker-03 99 % of their allocatable requested while worker-02 had 28 %,
+because pods do not move once scheduled. `NodeMemoryRequestsNearFull` (over 95 % requested for
+30 minutes) reports that live state.
+
 ## How it is computed
 
 ```sh

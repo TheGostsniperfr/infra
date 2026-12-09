@@ -47,6 +47,22 @@ spec:
           annotations:
             summary: "{{ $labels.node }} is under memory pressure: the kubelet is evicting pods"
             description: "memory.available crossed an eviction threshold. Evicted pods: kubectl get events -A --field-selector reason=Evicted. If the node still runs out, the kernel OOM killer acts inside the pods' cgroup."
+        # The budget check in CI only sees Git. This one sees what is really scheduled (Coder
+        # workspaces, CI jobs, previews) and warns before the next big pod stays Pending.
+        - alert: NodeMemoryRequestsNearFull
+          expr: |
+            sum by (node) (
+              kube_pod_container_resource_requests{job="kube-state-metrics", resource="memory"}
+              * on (namespace, pod) group_left () (max by (namespace, pod) (kube_pod_status_phase{job="kube-state-metrics", phase=~"Pending|Running"}) == 1)
+            )
+            / on (node) kube_node_status_allocatable{job="kube-state-metrics", resource="memory"}
+            > 0.95
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.node }} has {{ $value | humanizePercentage }} of its allocatable memory requested"
+            description: "New pods that do not fit stay Pending, and the priority classes decide which lower pods get preempted. Compare with make memory-budget (docs/capacity/memory-budget.md) and trim requests or move a workload."
 
     - name: homelab.containers
       rules:

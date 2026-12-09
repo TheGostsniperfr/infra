@@ -1,0 +1,56 @@
+name: memory-budget
+
+# Fails the PR when the pods' memory requests no longer fit the workers, a container has no
+# memory request or limit, or the Proxmox guests outgrow the host (docs/capacity/memory-budget.md).
+
+on:
+  pull_request:
+    paths:
+      - "k8s/**"
+      - "charts/**"
+      - "docs/capacity/memory-budget.yaml"
+      - "tools/memory-budget/**"
+      - "Makefile"
+      - ".github/workflows/memory-budget.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: memory-budget-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  KUSTOMIZE_VERSION: "5.8.2"
+  KUSTOMIZE_SHA256: "06af0a202c2b831207d0173f9c9cdb1b30abceca0747cb3fbb72792d26055c95"
+  HELM_VERSION: "3.19.0"
+  HELM_SHA256: "a7f81ce08007091b86d8bd696eb4d86b8d0f2e1b9f6c714be62f82f96a594496"
+
+jobs:
+  memory-budget:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: tools/memory-budget/go.mod
+          cache-dependency-path: tools/memory-budget/go.sum
+
+      - name: Install kustomize and helm
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/bin" && cd "$RUNNER_TEMP"
+          curl -fsSLo kustomize.tgz "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz"
+          echo "${KUSTOMIZE_SHA256}  kustomize.tgz" | sha256sum -c -
+          curl -fsSLo helm.tgz "https://get.helm.sh/helm-v${HELM_VERSION}-linux-amd64.tar.gz"
+          echo "${HELM_SHA256}  helm.tgz" | sha256sum -c -
+          tar -xzf kustomize.tgz -C bin kustomize
+          tar -xzf helm.tgz --strip-components=1 -C bin linux-amd64/helm
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - run: make check
