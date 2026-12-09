@@ -382,7 +382,7 @@ func TestParseBudget_RejectsUnknownKeys(t *testing.T) {
 }
 
 func TestParseBudget_RejectsABadQuantityWithItsField(t *testing.T) {
-	_, err := parseBudget([]byte("kubelet: {kube_reserved: 768MB}\nnodes: [{name: w1, capacity: 16Gi}]\n"))
+	_, err := parseBudget([]byte("kubelet: {system_reserved: 512Mi, kube_reserved: 768MB}\nnodes: [{name: w1, capacity: 16Gi}]\n"))
 
 	if err == nil || !strings.Contains(err.Error(), "kubelet.kube_reserved") {
 		t.Fatalf("want an error naming kubelet.kube_reserved, got %v", err)
@@ -400,5 +400,43 @@ func TestPodFromSpec_IsGuaranteed_WhenCPUIsTheSameInDifferentUnits(t *testing.T)
 
 	if err != nil || !p.Guaranteed {
 		t.Fatalf("want Guaranteed, got %v, %v", p.Guaranteed, err)
+	}
+}
+
+func TestParseBudget_RejectsAMemoryQuantityInMilliBytes(t *testing.T) {
+	_, err := parseBudget([]byte(`
+kubelet: {system_reserved: 512Mi, kube_reserved: 768Mi, eviction_hard: 512Mi}
+headroom_percent: 5
+nodes: [{name: w1, capacity: 16Gi}]
+outside_git: {pods: [{name: job, request: 288Mi}, {name: job, request: 512m}]}
+`))
+
+	if err == nil || !strings.Contains(err.Error(), "outside_git.pods[1].request") {
+		t.Fatalf("want an error naming outside_git.pods[1].request, got %v", err)
+	}
+}
+
+func TestParseBudget_RejectsMissingReservesAndHeadroom(t *testing.T) {
+	_, err := parseBudget([]byte("nodes: [{name: w1, capacity: 16Gi}]\n"))
+
+	if err == nil {
+		t.Fatal("want an error for the missing kubelet reserves")
+	}
+}
+
+func TestCPUMillis_RoundsUpLikeTheAPIServer(t *testing.T) {
+	tests := []struct {
+		in   string
+		want int64
+	}{
+		{"1", 1000}, {"1000m", 1000}, {"0.5", 500}, {"0.5m", 1}, {"2k", 2_000_000}, {"", 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.in, func(t *testing.T) {
+			got, err := cpuMillis(tt.in)
+			if err != nil || got != tt.want {
+				t.Fatalf("cpuMillis(%q) = %d, %v; want %d", tt.in, got, err, tt.want)
+			}
+		})
 	}
 }

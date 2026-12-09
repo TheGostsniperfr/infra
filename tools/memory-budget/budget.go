@@ -116,51 +116,63 @@ func parseBudget(raw []byte) (Budget, error) {
 	if err := dec.Decode(&b); err != nil {
 		return b, err
 	}
-	fields := map[string]string{
-		"kubelet.system_reserved": b.Kubelet.SystemReserved,
-		"kubelet.kube_reserved":   b.Kubelet.KubeReserved,
-		"kubelet.eviction_hard":   b.Kubelet.EvictionHard,
+	type field struct {
+		name, value string
+		optional    bool
 	}
-	for _, n := range b.Nodes {
-		fields["nodes."+n.Name+".capacity"] = n.Capacity
-		if n.Capacity == "" {
-			return b, fmt.Errorf("nodes.%s.capacity is empty", n.Name)
+	fields := []field{
+		{"kubelet.system_reserved", b.Kubelet.SystemReserved, false},
+		{"kubelet.kube_reserved", b.Kubelet.KubeReserved, false},
+		{"kubelet.eviction_hard", b.Kubelet.EvictionHard, false},
+	}
+	for i, n := range b.Nodes {
+		fields = append(fields, field{fmt.Sprintf("nodes[%d].capacity", i), n.Capacity, false})
+	}
+	for i, p := range b.OutsideGit.PerWorker {
+		fields = append(fields, field{fmt.Sprintf("outside_git.per_worker[%d].request", i), p.Request, false})
+	}
+	for i, p := range b.OutsideGit.Pods {
+		fields = append(fields,
+			field{fmt.Sprintf("outside_git.pods[%d].request", i), p.Request, false},
+			field{fmt.Sprintf("outside_git.pods[%d].limit", i), p.Limit, true})
+	}
+	for _, f := range fields {
+		if f.value == "" && f.optional {
+			continue
 		}
-	}
-	for _, p := range b.OutsideGit.PerWorker {
-		fields["outside_git.per_worker."+p.Name+".request"] = p.Request
-	}
-	for _, p := range b.OutsideGit.Pods {
-		fields["outside_git.pods."+p.Name+".request"] = p.Request
-		fields["outside_git.pods."+p.Name+".limit"] = p.Limit
-	}
-	for field, q := range fields {
-		if _, err := parseQuantity(q); err != nil {
-			return b, fmt.Errorf("%s: %w", field, err)
+		n, err := parseQuantity(f.value)
+		if err != nil {
+			return b, fmt.Errorf("%s: %w", f.name, err)
+		}
+		// Catches "512m" (milli-bytes) and empty values, which would silently count as nothing.
+		if n < mib {
+			return b, fmt.Errorf("%s: %q is under 1Mi", f.name, f.value)
 		}
 	}
 	if len(b.Nodes) == 0 {
 		return b, errors.New("nodes is empty")
 	}
+	if b.HeadroomPercent <= 0 || b.HeadroomPercent >= 100 {
+		return b, errors.New("headroom_percent must be between 0 and 100")
+	}
 	return b, nil
 }
 
+// cpuMillis rounds up like the API server, so "0.5m" is 1m.
 func cpuMillis(q string) (int64, error) {
 	if q == "" {
 		return 0, nil
 	}
-	if strings.HasSuffix(q, "m") {
-		n, err := strconv.ParseInt(strings.TrimSuffix(q, "m"), 10, 64)
-		if err != nil {
-			return 0, fmt.Errorf("cpu %q: %w", q, err)
-		}
-		return n, nil
+	scale := map[string]float64{"n": 1e-6, "u": 1e-3, "m": 1, "k": 1e6, "M": 1e9, "G": 1e12}
+	n, unit := q, 1000.0
+	if m, ok := scale[q[len(q)-1:]]; ok {
+		n, unit = q[:len(q)-1], m
 	}
-	n, err := strconv.ParseFloat(q, 64)
+	f, err := strconv.ParseFloat(n, 64)
 	if err != nil {
 		return 0, fmt.Errorf("cpu %q: %w", q, err)
 	}
-	return int64(math.Round(n * 1000)), nil
+	return int64(math.Ceil(f * unit)), nil
 }
 
 // mustQuantity is only called on quantities parseBudget or the tests already checked.
