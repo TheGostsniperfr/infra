@@ -47,6 +47,40 @@ extraEnv:
   INIT_MEMORY: 1G
   # LuckPerms reads LUCKPERMS_<KEY> overrides; the profile also rewrites luckperms.conf to h2.
   LUCKPERMS_STORAGE_METHOD: h2
+  # The Arffornia Station (owner decision D1, 2026-12-09: on this slot, not on arcane). The world
+  # is thrown away with the pod, so it is placed again on every server start, at a dry plains site
+  # of levelSeed below (relief 64-72; the vanilla spawn of this seed is ocean). A container restart
+  # in the same pod keeps the world and places it again over itself. Its chunks, blend ring
+  # included, are loaded one row per command: `forceload add` generates them on the server thread,
+  # and the whole footprint in one command stalls the tick past the 60 s watchdog. The guide,
+  # stall signs and event stage have no system behind them yet, so their slots stay empty. A
+  # tester who joins in the first minute after a start lands at the ocean spawn: /station fixes it.
+  # Image docs: https://docker-minecraft-server.readthedocs.io/en/latest/configuration/auto-rcon-commands/
+  RCON_CMDS_STARTUP: |-
+    forceload add -1556 -900 -1420 -900
+    forceload add -1556 -884 -1420 -884
+    forceload add -1556 -868 -1420 -868
+    forceload add -1556 -852 -1420 -852
+    forceload add -1556 -836 -1420 -836
+    forceload add -1556 -820 -1420 -820
+    forceload add -1556 -804 -1420 -804
+    forceload add -1556 -788 -1420 -788
+    forceload add -1556 -772 -1420 -772
+    forceload add -1556 -756 -1420 -756
+    arffornia zone place arffornia:station -1488 67 -832 setspawn
+    setblock -1531 68 -822 arffornia:tutorial_gate
+    tutorial admin gate -1531 68 -822 arffornia:new_player
+    setblock -1463 68 -866 arffornia:crate[facing=west]
+    arffornia crate set -1463 68 -866 arffornia:vote
+    setblock -1475 68 -866 arffornia:crate[facing=east]
+    arffornia crate set -1475 68 -866 arffornia:streak
+    setblock -1463 68 -871 arffornia:crate[facing=west]
+    arffornia crate set -1463 68 -871 arffornia:stage
+    setblock -1475 68 -871 arffornia:crate[facing=east]
+    arffornia crate set -1475 68 -871 arffornia:legendary
+    setblock -1469 68 -879 arffornia:crate[facing=south]
+    arffornia crate set -1469 68 -879 arffornia:legendary
+    forceload remove all
 
 # A throwaway world: every start is a fresh server (spec 016: emptyDir world).
 persistence:
@@ -65,6 +99,9 @@ minecraftServer:
   ops: "The_Gost_sniper"
   maxPlayers: 10
   motd: "Arffornia test slot"
+  # Fixed so the Station's coordinates in RCON_CMDS_STARTUP stay on land. A pack change that adds
+  # or changes world generation mods can move the terrain: check the site again then.
+  levelSeed: "2726975728672013808"
   memory: 6G
   # The base caps direct buffers; G1 also returns idle heap (INIT_MEMORY above).
   jvmXXOpts: "-XX:+UseG1GC -XX:G1PeriodicGCInterval=60000 -XX:MaxHeapFreeRatio=30 -XX:MinHeapFreeRatio=10 -XX:MaxDirectMemorySize=1g"
