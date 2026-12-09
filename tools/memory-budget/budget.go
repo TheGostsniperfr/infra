@@ -1,12 +1,16 @@
 package main
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
 	"math"
 	"path"
 	"sort"
 	"strconv"
 	"strings"
+
+	"gopkg.in/yaml.v3"
 )
 
 const (
@@ -40,7 +44,10 @@ type Budget struct {
 		ControlPlane bool   `yaml:"control_plane"`
 	} `yaml:"nodes"`
 	OutsideGit struct {
-		Paths     []string `yaml:"paths"`
+		Paths []struct {
+			Path      string `yaml:"path"`
+			Namespace string `yaml:"namespace"`
+		} `yaml:"paths"`
 		PerWorker []struct {
 			Name    string `yaml:"name"`
 			Request string `yaml:"request"`
@@ -100,6 +107,63 @@ func parseQuantity(q string) (int64, error) {
 	return int64(math.Ceil(n)), nil
 }
 
+// parseBudget rejects unknown keys and bad quantities, so a typo in the hand-edited file fails
+// the check instead of turning part of it off.
+func parseBudget(raw []byte) (Budget, error) {
+	var b Budget
+	dec := yaml.NewDecoder(bytes.NewReader(raw))
+	dec.KnownFields(true)
+	if err := dec.Decode(&b); err != nil {
+		return b, err
+	}
+	fields := map[string]string{
+		"kubelet.system_reserved": b.Kubelet.SystemReserved,
+		"kubelet.kube_reserved":   b.Kubelet.KubeReserved,
+		"kubelet.eviction_hard":   b.Kubelet.EvictionHard,
+	}
+	for _, n := range b.Nodes {
+		fields["nodes."+n.Name+".capacity"] = n.Capacity
+		if n.Capacity == "" {
+			return b, fmt.Errorf("nodes.%s.capacity is empty", n.Name)
+		}
+	}
+	for _, p := range b.OutsideGit.PerWorker {
+		fields["outside_git.per_worker."+p.Name+".request"] = p.Request
+	}
+	for _, p := range b.OutsideGit.Pods {
+		fields["outside_git.pods."+p.Name+".request"] = p.Request
+		fields["outside_git.pods."+p.Name+".limit"] = p.Limit
+	}
+	for field, q := range fields {
+		if _, err := parseQuantity(q); err != nil {
+			return b, fmt.Errorf("%s: %w", field, err)
+		}
+	}
+	if len(b.Nodes) == 0 {
+		return b, errors.New("nodes is empty")
+	}
+	return b, nil
+}
+
+func cpuMillis(q string) (int64, error) {
+	if q == "" {
+		return 0, nil
+	}
+	if strings.HasSuffix(q, "m") {
+		n, err := strconv.ParseInt(strings.TrimSuffix(q, "m"), 10, 64)
+		if err != nil {
+			return 0, fmt.Errorf("cpu %q: %w", q, err)
+		}
+		return n, nil
+	}
+	n, err := strconv.ParseFloat(q, 64)
+	if err != nil {
+		return 0, fmt.Errorf("cpu %q: %w", q, err)
+	}
+	return int64(math.Round(n * 1000)), nil
+}
+
+// mustQuantity is only called on quantities parseBudget or the tests already checked.
 func mustQuantity(q string) int64 {
 	n, err := parseQuantity(q)
 	if err != nil {

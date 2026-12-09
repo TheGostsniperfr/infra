@@ -34,10 +34,10 @@ func main() {
 func run(repo, budgetPath string, out io.Writer) error {
 	raw, err := os.ReadFile(filepath.Join(repo, budgetPath))
 	if err != nil {
-		return err
+		return fmt.Errorf("read budget: %w", err)
 	}
-	var b Budget
-	if err := yaml.Unmarshal(raw, &b); err != nil {
+	b, err := parseBudget(raw)
+	if err != nil {
 		return fmt.Errorf("%s: %w", budgetPath, err)
 	}
 
@@ -45,22 +45,24 @@ func run(repo, budgetPath string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	paths, err := applicationPaths(apps)
+	sources, err := applicationSources(apps)
 	if err != nil {
 		return err
 	}
+	for _, p := range b.OutsideGit.Paths {
+		sources = append(sources, Source{Path: p.Path, Namespace: p.Namespace})
+	}
 
-	paths = append(paths, b.OutsideGit.Paths...)
 	var pods []Pod
 	var containers []Container
-	for _, p := range paths {
-		docs, err := kustomize(repo, p, true)
+	for _, src := range sources {
+		docs, err := kustomize(repo, src.Path, true)
 		if err != nil {
 			return err
 		}
-		ps, cs, err := workloads(docs)
+		ps, cs, err := workloads(docs, src.Namespace)
 		if err != nil {
-			return fmt.Errorf("%s: %w", p, err)
+			return fmt.Errorf("%s: %w", src.Path, err)
 		}
 		pods = append(pods, ps...)
 		containers = append(containers, cs...)
@@ -103,12 +105,19 @@ func kustomize(repo, dir string, helm bool) ([]map[string]any, error) {
 	}
 }
 
-// applicationPaths returns the paths in this repo that the Applications of the app of apps deploy.
+// Source is a path in this repo that an Application deploys, with the namespace Argo CD gives
+// to the objects that do not set one.
+type Source struct {
+	Path      string
+	Namespace string
+}
+
+// applicationSources returns what the Applications of the app of apps deploy from this repo.
 // ApplicationSets (playtest previews, platform teams) and remote charts are declared in
 // outside_git instead.
-func applicationPaths(docs []map[string]any) ([]string, error) {
+func applicationSources(docs []map[string]any) ([]Source, error) {
 	seen := map[string]bool{}
-	var paths []string
+	var out []Source
 	for _, d := range docs {
 		if str(d, "kind") != "Application" {
 			continue
@@ -124,22 +133,28 @@ func applicationPaths(docs []map[string]any) ([]string, error) {
 				continue
 			}
 			seen[p] = true
-			paths = append(paths, p)
+			out = append(out, Source{Path: p, Namespace: str(d, "spec", "destination", "namespace")})
 		}
 	}
-	if len(paths) == 0 {
+	if len(out) == 0 {
 		return nil, errors.New("no Application with a path in this repo under k8s/apps")
 	}
-	sort.Strings(paths)
-	return paths, nil
+	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
+	return out, nil
 }
 
-func workloads(docs []map[string]any) ([]Pod, []Container, error) {
+func workloads(docs []map[string]any, defaultNamespace string) ([]Pod, []Container, error) {
+	namespace := func(d map[string]any) string {
+		if ns := str(d, "metadata", "namespace"); ns != "" {
+			return ns
+		}
+		return defaultNamespace
+	}
 	replicasByTarget := map[string]int{}
 	for _, d := range docs {
 		if str(d, "kind") == "HorizontalPodAutoscaler" {
 			if n, ok := num(d, "spec", "minReplicas"); ok {
-				replicasByTarget[str(d, "metadata", "namespace")+"/"+str(d, "spec", "scaleTargetRef", "name")] = n
+				replicasByTarget[namespace(d)+"/"+str(d, "spec", "scaleTargetRef", "name")] = n
 			}
 		}
 	}
@@ -148,8 +163,7 @@ func workloads(docs []map[string]any) ([]Pod, []Container, error) {
 	var containers []Container
 	for _, d := range docs {
 		kind := str(d, "kind")
-		ns := str(d, "metadata", "namespace")
-		id := ns + "/" + str(d, "metadata", "name")
+		id := namespace(d) + "/" + str(d, "metadata", "name")
 		if strings.Contains(str(d, "metadata", "annotations", "helm.sh/hook"), "test") {
 			continue
 		}
@@ -256,8 +270,15 @@ func podFromSpec(id string, spec map[string]any) (Pod, []Container, error) {
 		if err != nil {
 			return fmt.Errorf("%s/%s: %w", id, str(c, "name"), err)
 		}
-		cpuReq, cpuLim := str(res, "requests", "cpu"), str(res, "limits", "cpu")
-		if lim == 0 || req != lim || cpuLim == "" || (cpuReq != "" && cpuReq != cpuLim) {
+		cpuReq, err := cpuMillis(str(res, "requests", "cpu"))
+		if err != nil {
+			return fmt.Errorf("%s/%s: %w", id, str(c, "name"), err)
+		}
+		cpuLim, err := cpuMillis(str(res, "limits", "cpu"))
+		if err != nil {
+			return fmt.Errorf("%s/%s: %w", id, str(c, "name"), err)
+		}
+		if lim == 0 || req != lim || cpuLim == 0 || (cpuReq != 0 && cpuReq != cpuLim) {
 			p.Guaranteed = false
 		}
 		sidecar := str(c, "restartPolicy") == "Always"
@@ -351,8 +372,9 @@ func num(d any, keys ...string) (int, bool) {
 func report(out io.Writer, b Budget, r Result) {
 	fmt.Fprintf(out, "Workers, %.0f %% headroom kept free on each:\n", b.HeadroomPercent)
 	fmt.Fprintf(out, "  %-12s %10s %12s %12s %12s %10s\n", "node", "capacity", "allocatable", "per-node", "placed", "free")
+	// free is what one more pod can still get on the node, headroom excluded.
 	for _, n := range r.Nodes {
-		fmt.Fprintf(out, "  %-12s %10s %12s %12s %12s %10s\n", n.Name, human(n.Capacity), human(n.Allocatable), human(n.DaemonSets), human(n.Placed), human(n.Allocatable-n.DaemonSets-n.Placed))
+		fmt.Fprintf(out, "  %-12s %10s %12s %12s %12s %10s\n", n.Name, human(n.Capacity), human(n.Allocatable), human(n.DaemonSets), human(n.Placed), human(n.usable(b.HeadroomPercent)-n.Placed))
 	}
 	fmt.Fprintf(out, "Requests %s, limits %s (limits above allocatable are by design: Burstable pods)\n", human(r.Requests), human(r.Limits))
 	fmt.Fprintln(out, "Largest bursts (limit minus request):")

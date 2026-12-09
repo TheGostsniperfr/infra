@@ -135,8 +135,11 @@ PR that touches `k8s/`, `charts/` or the inputs) renders what Argo CD deploys an
 
 What it cannot read from the manifests is in
 [memory-budget.yaml](memory-budget.yaml): node capacities, kubelet reserves, the Proxmox host and
-its guests, and the pods made outside Git (Garage's remote chart, CI jobs, the ApplicationSets'
-paths). Update it when a VM is resized. **The host RAM is not recorded anywhere yet**: until
+its guests, and the pods made outside Git (Garage's remote chart, CI jobs, Envoy's proxy,
+CoreDNS, the ApplicationSets: test slot, website previews pr1-pr3, the platform team apps).
+It counts the worst case, everything up at once: on 2026-12-09 that is 47.3 GiB of requests
+(DaemonSets on every worker included) and about 0.1 GiB free per worker beyond the 5 % headroom.
+The next request of a few hundred MiB fails the check: trim something first (see below). Update it when a VM is resized. **The host RAM is not recorded anywhere yet**: until
 `host.memory_gib` is set, the host check only warns. The guests add up to 69.5 GiB
 (master 8, workers 16 + 24 + 20, edge 1.5).
 

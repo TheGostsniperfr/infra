@@ -39,10 +39,10 @@ nodes:
 outside_git:
   # Rendered like the Applications: what the ApplicationSets deploy from this repo.
   paths:
-    - k8s/config/arffornia/playtest/pack              # test slot (big JVM), playtest-pack
-    - k8s/config/arffornia/playtest/website/overlays/pr1
-    - k8s/config/arffornia/playtest/website/overlays/pr2
-    - k8s/config/arffornia/playtest/website/overlays/pr3
+    - {path: k8s/config/arffornia/playtest/pack, namespace: arffornia-slot}   # test slot (big JVM)
+    - {path: k8s/config/arffornia/playtest/website/overlays/pr1, namespace: arffornia-pr1}
+    - {path: k8s/config/arffornia/playtest/website/overlays/pr2, namespace: arffornia-pr2}
+    - {path: k8s/config/arffornia/playtest/website/overlays/pr3, namespace: arffornia-pr3}
   per_worker:
     # Created by Longhorn with no request; measured about 1 GiB per worker (memory-budget.md).
     - {name: longhorn-instance-manager, request: 1Gi}
@@ -51,7 +51,18 @@ outside_git:
     - {name: garage, request: 128Mi, limit: 128Mi}
     # Two concurrent jobs, build container plus helper (k8s/config/gitlab/values.yaml).
     - {name: gitlab-ci-job, count: 2, request: 288Mi, limit: 2304Mi}
+    # Made by Envoy Gateway from the EnvoyProxy in k8s/config/gateway-infra/gateway.yaml, plus its
+    # shutdown-manager.
+    - {name: envoy-proxy, request: 160Mi, limit: 1Gi}
+    # kubeadm's CoreDNS Deployment, not in Git.
+    - {name: coredns, count: 2, request: 70Mi, limit: 170Mi}
+    # playtest-website ApplicationSet: the Arffornia_Website chart (two containers per slot) with
+    # k8s/config/arffornia/playtest/website/values.yaml, pr1 to pr3 all up.
+    - {name: playtest-website, count: 3, request: 256Mi, limit: 576Mi}
+    # app-platform-teams ApplicationSet: team demo, app timetrack (charts/app 2 x 128Mi plus
+    # charts/app-database 256Mi).
+    - {name: platform-demo-timetrack, request: 512Mi, limit: 1Gi}
 
 # Containers allowed without a memory request or limit: `<kind> <namespace>/<name>/<container>`,
-# shell globs, with the reason after `#`.
+# shell globs, with the reason after `#`. Objects without a namespace take their Application's.
 allow_no_limit: []

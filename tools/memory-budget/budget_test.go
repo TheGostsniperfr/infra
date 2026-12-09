@@ -184,7 +184,7 @@ containers:
 	}
 }
 
-func TestParseQuantity(t *testing.T) {
+func TestParseQuantity_ReadsKubernetesMemoryUnits(t *testing.T) {
 	tests := []struct {
 		in   string
 		want int64
@@ -203,5 +203,202 @@ func TestParseQuantity(t *testing.T) {
 				t.Fatalf("parseQuantity(%q) = %d, %v; want %d", tt.in, got, err, tt.want)
 			}
 		})
+	}
+}
+
+func decodeDocs(t *testing.T, src string) []map[string]any {
+	t.Helper()
+	var docs []map[string]any
+	for _, part := range strings.Split(src, "\n---\n") {
+		var d map[string]any
+		if err := yaml.Unmarshal([]byte(part), &d); err != nil {
+			t.Fatal(err)
+		}
+		docs = append(docs, d)
+	}
+	return docs
+}
+
+const renderedApp = `
+kind: Deployment
+metadata: {name: web}
+spec:
+  replicas: 1
+  template:
+    spec:
+      containers: [{name: app, resources: {requests: {memory: 256Mi}, limits: {memory: 512Mi}}}]
+---
+kind: HorizontalPodAutoscaler
+metadata: {name: web}
+spec: {minReplicas: 3, scaleTargetRef: {name: web}}
+---
+kind: DaemonSet
+metadata: {name: agent, namespace: ops}
+spec:
+  template:
+    spec:
+      tolerations: [{operator: Exists}]
+      containers: [{name: agent, resources: {requests: {memory: 64Mi}, limits: {memory: 128Mi}}}]
+---
+kind: DaemonSet
+metadata: {name: agent-win, namespace: ops}
+spec:
+  template:
+    spec:
+      nodeSelector: {kubernetes.io/os: windows}
+      containers: [{name: agent}]
+---
+kind: Pod
+metadata: {name: web-test, annotations: {helm.sh/hook: test}}
+spec:
+  containers: [{name: test}]
+---
+kind: Prometheus
+metadata: {name: prom, namespace: monitoring}
+spec: {replicas: 2, resources: {requests: {memory: 1Gi}, limits: {memory: 2Gi}}}
+---
+kind: postgresql
+metadata: {name: db, namespace: pg}
+spec:
+  numberOfInstances: 3
+  resources: {requests: {memory: 256Mi}, limits: {memory: 768Mi}}
+  sidecars: [{name: exporter, resources: {requests: {memory: 32Mi}, limits: {memory: 64Mi}}}]
+  enableConnectionPooler: true
+  enableReplicaConnectionPooler: true
+`
+
+func podsByID(pods []Pod) map[string][]Pod {
+	out := map[string][]Pod{}
+	for _, p := range pods {
+		out[p.ID] = append(out[p.ID], p)
+	}
+	return out
+}
+
+func TestWorkloads_UsesHPAMinReplicasAndTheApplicationNamespace(t *testing.T) {
+	docs := decodeDocs(t, renderedApp)
+
+	pods, _, err := workloads(docs, "shop")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := len(podsByID(pods)["Deployment shop/web"]); got != 3 {
+		t.Fatalf("want 3 replicas of Deployment shop/web, got %d", got)
+	}
+}
+
+func TestWorkloads_CountsDaemonSetsOnceAndOnTheControlPlaneWhenTolerated(t *testing.T) {
+	docs := decodeDocs(t, renderedApp)
+
+	pods, _, err := workloads(docs, "shop")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	ds := podsByID(pods)["DaemonSet ops/agent"]
+	if len(ds) != 1 || !ds[0].DaemonSet || !ds[0].OnMaster {
+		t.Fatalf("want one DaemonSet pod that also runs on the control plane, got %+v", ds)
+	}
+}
+
+func TestWorkloads_SkipsWindowsDaemonSetsAndHelmTestPods(t *testing.T) {
+	docs := decodeDocs(t, renderedApp)
+
+	pods, containers, err := workloads(docs, "shop")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	byID := podsByID(pods)
+	for _, c := range containers {
+		if strings.Contains(c.ID, "agent-win") || strings.Contains(c.ID, "web-test") {
+			t.Fatalf("want windows and helm test pods skipped, got container %s", c.ID)
+		}
+	}
+	if len(byID["DaemonSet ops/agent-win"])+len(byID["Pod shop/web-test"]) != 0 {
+		t.Fatalf("want windows and helm test pods skipped, got %v", byID)
+	}
+}
+
+func TestWorkloads_AddsTheConfigReloaderToPrometheusReplicas(t *testing.T) {
+	docs := decodeDocs(t, renderedApp)
+
+	pods, _, err := workloads(docs, "shop")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	prom := podsByID(pods)["Prometheus monitoring/prom"]
+	if len(prom) != 2 || prom[0].Request != gib+50*mib {
+		t.Fatalf("want 2 pods of 1 GiB + 50 MiB, got %+v", prom)
+	}
+}
+
+func TestWorkloads_CountsPostgresInstancesSidecarsAndBothPoolers(t *testing.T) {
+	docs := decodeDocs(t, renderedApp)
+
+	pods, _, err := workloads(docs, "shop")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	byID := podsByID(pods)
+	db, pooler := byID["postgresql pg/db"], byID["postgresql pg/db/pooler"]
+	if len(db) != 3 || db[0].Request != 288*mib || len(pooler) != 4 {
+		t.Fatalf("want 3 x 288 MiB database pods and 4 poolers, got %+v / %+v", db, pooler)
+	}
+}
+
+func TestApplicationSources_KeepsOnlyThisRepoAndTheDestinationNamespace(t *testing.T) {
+	docs := decodeDocs(t, `
+kind: Application
+spec:
+  destination: {namespace: garage-s3}
+  sources:
+    - {repoURL: https://github.com/TheGostsniperfr/infra.git, path: k8s/config/garage-s3}
+    - {repoURL: https://git.deuxfleurs.fr/Deuxfleurs/garage.git, path: script/helm/garage}
+---
+kind: ApplicationSet
+spec: {template: {spec: {source: {repoURL: https://github.com/TheGostsniperfr/infra.git, path: charts/x}}}}
+`)
+
+	got, err := applicationSources(docs)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0] != (Source{Path: "k8s/config/garage-s3", Namespace: "garage-s3"}) {
+		t.Fatalf("want only the infra path with its namespace, got %+v", got)
+	}
+}
+
+func TestParseBudget_RejectsUnknownKeys(t *testing.T) {
+	_, err := parseBudget([]byte("host: {memory_gb: 64}\nnodes: [{name: w1, capacity: 16Gi}]\n"))
+
+	if err == nil {
+		t.Fatal("want an error for memory_gb")
+	}
+}
+
+func TestParseBudget_RejectsABadQuantityWithItsField(t *testing.T) {
+	_, err := parseBudget([]byte("kubelet: {kube_reserved: 768MB}\nnodes: [{name: w1, capacity: 16Gi}]\n"))
+
+	if err == nil || !strings.Contains(err.Error(), "kubelet.kube_reserved") {
+		t.Fatalf("want an error naming kubelet.kube_reserved, got %v", err)
+	}
+}
+
+func TestPodFromSpec_IsGuaranteed_WhenCPUIsTheSameInDifferentUnits(t *testing.T) {
+	var spec map[string]any
+	src := `containers: [{name: mc, resources: {requests: {cpu: "1", memory: 8Gi}, limits: {cpu: 1000m, memory: 8192Mi}}}]`
+	if err := yaml.Unmarshal([]byte(src), &spec); err != nil {
+		t.Fatal(err)
+	}
+
+	p, _, err := podFromSpec("Deployment ns/mc", spec)
+
+	if err != nil || !p.Guaranteed {
+		t.Fatalf("want Guaranteed, got %v, %v", p.Guaranteed, err)
 	}
 }
