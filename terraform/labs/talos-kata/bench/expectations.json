@@ -1,0 +1,148 @@
+[
+ {
+  "variant": "bp-blk-direct",
+  "metric": "scratch_create_s",
+  "vs": "xattr-bp",
+  "low": 1.0,
+  "high": 2.0,
+  "source": "estimation",
+  "note": "O_DIRECT contourne le page cache du nœud : chaque écriture attend le disque."
+ },
+ {
+  "variant": "bp-vcpu2",
+  "metric": "build_s",
+  "vs": "xattr-bp",
+  "low": 0.7,
+  "high": 1.0,
+  "source": "estimation",
+  "note": "Un vCPU de plus n'aide que les étapes limitées par le CPU."
+ },
+ {
+  "class": "block",
+  "metric": "scratch_create_s",
+  "vs": "xattr-bp",
+  "low": 0.9,
+  "high": 1.1,
+  "micro": true,
+  "source": "contrôle négatif",
+  "note": "Contrôle négatif : ces réglages agissent sur virtiofs, pas sur le disque block-plain. Un effet ici signale du bruit."
+ },
+ {
+  "class": "block",
+  "metric": "root_create_s",
+  "vs": "xattr-bp",
+  "low": 0.7,
+  "high": 1.3,
+  "micro": true,
+  "source": "aucune mesure récente",
+  "url": "https://github.com/kata-containers/kata-containers/pull/14182",
+  "note": "La racine du conteneur est sur virtiofs, seul endroit où ces réglages peuvent jouer. Les chiffres publics datent de 2020."
+ },
+ {
+  "class": "block",
+  "metric": "build_s",
+  "vs": "xattr-bp",
+  "low": 0.8,
+  "high": 1.2,
+  "micro": true,
+  "source": "estimation",
+  "note": "L'état du build est sur le disque bloc, virtiofs ne sert que l'image et le contexte."
+ },
+ {
+  "class": "virtiofs",
+  "metric": "scratch_create_s",
+  "vs": "runc",
+  "low": 5,
+  "high": 45,
+  "source": "Kosem 2026-11, talos#15194",
+  "url": "https://kosem.ai/blog/making-microvms-fast-for-coding-agents",
+  "note": "virtiofs contre disque bloc : ×14 à ×45 sur les métadonnées (Kosem), ×6,8 sur 20 000 fichiers (talos#15194)."
+ },
+ {
+  "class": "block",
+  "metric": "scratch_create_s",
+  "vs": "runc",
+  "low": 1,
+  "high": 2.5,
+  "source": "estimation",
+  "url": "https://computingforgeeks.com/gvisor-vs-kata-containers-vs-runc/",
+  "note": "ext4 invité sur virtio-blk : une couche de plus que runc. Écritures synchronisées mesurées à environ ×2."
+ },
+ {
+  "class": "tmpfs",
+  "metric": "scratch_create_s",
+  "vs": "runc",
+  "low": 0.05,
+  "high": 0.5,
+  "source": "talos#15194",
+  "url": "https://github.com/siderolabs/talos/issues/15194",
+  "note": "tmpfs 0,09 s contre 0,67 s en block-plain sur 20 000 fichiers."
+ },
+ {
+  "class": "virtiofs",
+  "metric": "root_create_s",
+  "vs": "runc",
+  "low": 5,
+  "high": 45,
+  "source": "Kosem 2026-11",
+  "url": "https://kosem.ai/blog/making-microvms-fast-for-coding-agents",
+  "note": "Sous Kata, la racine du conteneur est toujours sur virtiofs."
+ },
+ {
+  "class": "block",
+  "metric": "root_create_s",
+  "vs": "runc",
+  "low": 5,
+  "high": 45,
+  "source": "Kosem 2026-11",
+  "url": "https://kosem.ai/blog/making-microvms-fast-for-coding-agents",
+  "note": "block-plain ne déplace que l'emptyDir : la racine du conteneur reste sur virtiofs."
+ },
+ {
+  "class": "tmpfs",
+  "metric": "root_create_s",
+  "vs": "runc",
+  "low": 0.5,
+  "high": 45,
+  "source": "estimation",
+  "note": "Même racine que le runtime : runc pour runc-tmpfs, virtiofs pour kata-tmpfs."
+ },
+ {
+  "class": "block",
+  "metric": "build_s",
+  "vs": "runc",
+  "low": 1,
+  "high": 1.6,
+  "source": "post-mortem nfra 2026-12-03",
+  "note": "Sur nfra : 177 s en runc, 270 s avec le contournement loop (×1,5)."
+ },
+ {
+  "class": "virtiofs",
+  "metric": "build_s",
+  "vs": "runc",
+  "low": 5,
+  "high": 15,
+  "source": "post-mortem nfra 2026-12-03",
+  "note": "Sur nfra : environ 29 min puis échec, contre 177 s en runc. Échoue directement sans xattr."
+ },
+ {
+  "class": "block",
+  "metric": "pod_start_s",
+  "vs": "runc",
+  "low": 1.5,
+  "high": 7,
+  "source": "GKE docs, GitLab #29886",
+  "url": "https://gitlab.com/gitlab-com/gl-infra/production-engineering/-/work_items/29886",
+  "note": "1 à 2 s annoncées par GKE, 6 à 7 s mesurées par GitLab, contre moins de 1 s en runc."
+ },
+ {
+  "class": "virtiofs",
+  "metric": "pod_start_s",
+  "vs": "runc",
+  "low": 1.5,
+  "high": 7,
+  "source": "GKE docs, GitLab #29886",
+  "url": "https://gitlab.com/gitlab-com/gl-infra/production-engineering/-/work_items/29886",
+  "note": "1 à 2 s annoncées par GKE, 6 à 7 s mesurées par GitLab, contre moins de 1 s en runc."
+ }
+]

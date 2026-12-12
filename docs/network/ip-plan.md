@@ -16,7 +16,7 @@ except MetalLB addresses, which are never leased.
 | `.20-.29` | Personal machines and VMs | `.20` Windows-SSD (GPU, Ollama, photo-ai runner), `.21` NixOS workstation, `.22` jumpserver |
 | `.30-.39` | Kubernetes prod | `.30` master-node, `.31-.33` worker-01..03 |
 | `.40-.49` | Kubernetes test | `test-k8s-*` VMs |
-| `.50-.69` | Lab VMs | `server`, `node-0`, `node-1` |
+| `.50-.69` | Lab VMs | `server`, `node-0`, `node-1`, `.60` talos-kata-cp-01 (`terraform/labs`) |
 | `.70-.99` | Free | |
 | `.100-.199` | DHCP pool | phones, laptops, guests. Nothing pinned here |
 | `.200-.229` | OpenStack | VMs and floating IPs |
