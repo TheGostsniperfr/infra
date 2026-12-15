@@ -52,6 +52,8 @@ data:
   # Progression graph viewer (/progression) on the published snapshot and real player state.
   # Staging has no item renders: they are served from the production site.
   PROGRESSION_ICON_BASE: "https://arffornia.com/images/item_textures/"
+  # POST /api/progression/reset, called by /arffornia admin reset on the test slot. Never in prod.
+  PROGRESSION_ALLOW_RESET: "true"
 
   # Weekly streak rewards as crate keys (website#167); staging only until validated.
   REWARDS_STREAK_AS_KEYS: "true"
