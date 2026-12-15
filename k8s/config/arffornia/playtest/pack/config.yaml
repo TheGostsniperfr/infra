@@ -19,6 +19,10 @@ data:
   CFG_BLUEMAP_WEBAPP_ENABLED: "false"
   NM_SERVER_ID: "slot"
 
+  # /arffornia admin reset (a player back to a first join) for onboarding tests. Prod servers do
+  # not set it, so their arffornia-server.toml keeps the placeholder and the command stays off.
+  CFG_ALLOW_ACCOUNT_RESET: "true"
+
   # Prod-only integrations, empty on purpose (the placeholders must still resolve).
   CFG_FORWARDING_SECRET: ""
   CFG_DISCORD_BOT_CHANNEL: ""
