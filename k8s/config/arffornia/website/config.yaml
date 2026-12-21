@@ -10,6 +10,10 @@ data:
   APP_DEBUG: "false"
   APP_TIMEZONE: "UTC"
   APP_URL: "https://arffornia.com"
+  # Pod network (Cilium cluster pool): trust X-Forwarded-For from the Envoy gateway, so the site sees
+  # each visitor's own address and per-address limits do not count every visitor as one. The apex
+  # record is DNS only (terraform/dns.tf); proxying it through Cloudflare needs its ranges here too.
+  TRUSTED_PROXIES: "10.0.0.0/8"
 
   APP_LOCALE: "en"
   APP_FALLBACK_LOCALE: "en"
