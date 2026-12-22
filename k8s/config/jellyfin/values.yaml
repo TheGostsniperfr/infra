@@ -52,7 +52,7 @@ persistence:
       recurring-job-group.longhorn.io/garage: enabled
     annotations:
       argocd.argoproj.io/sync-options: Prune=false,Delete=false
-  # Replaced by the two read-only NAS volumes below.
+  # Replaced by the read-only NAS volumes below.
   media:
     enabled: false
 
@@ -60,6 +60,10 @@ volumes:
   - name: movies
     persistentVolumeClaim:
       claimName: jellyfin-data-movies
+      readOnly: true
+  - name: tv
+    persistentVolumeClaim:
+      claimName: jellyfin-data-tv
       readOnly: true
   - name: shows
     persistentVolumeClaim:
@@ -69,6 +73,9 @@ volumes:
 volumeMounts:
   - name: movies
     mountPath: /mnt/movies
+    readOnly: true
+  - name: tv
+    mountPath: /mnt/tv
     readOnly: true
   - name: shows
     mountPath: /mnt/shows
