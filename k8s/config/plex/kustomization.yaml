@@ -8,6 +8,12 @@ resources:
   - pvc.yaml
   - secret.yaml
 
+# Stopped on 2026-12-22, replaced by Jellyfin. Manifests and volumes are kept:
+# delete this block to start it again.
+replicas:
+  - name: plex-plex-media-server
+    count: 0
+
 helmGlobals:
   chartHome: ../../../charts
 
