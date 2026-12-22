@@ -45,6 +45,8 @@ server:
   enabled: true
   controllers:
     main:
+      # The library volume is ReadWriteOnce: a rolling update waits forever for the old Pod.
+      strategy: Recreate
       containers:
         main:
           image:
