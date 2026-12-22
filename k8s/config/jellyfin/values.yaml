@@ -57,19 +57,19 @@ persistence:
     enabled: false
 
 volumes:
-  - name: films
+  - name: movies
     persistentVolumeClaim:
-      claimName: jellyfin-films-pvc
+      claimName: jellyfin-data-movies
       readOnly: true
-  - name: theatre
+  - name: shows
     persistentVolumeClaim:
-      claimName: jellyfin-theatre-pvc
+      claimName: jellyfin-data-shows
       readOnly: true
 
 volumeMounts:
-  - name: films
-    mountPath: /mnt/films
+  - name: movies
+    mountPath: /mnt/movies
     readOnly: true
-  - name: theatre
-    mountPath: /mnt/theatre
+  - name: shows
+    mountPath: /mnt/shows
     readOnly: true
