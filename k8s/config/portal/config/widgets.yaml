@@ -1,0 +1,6 @@
+# Docs: https://gethomepage.dev/widgets/
+- datetime:
+    text_size: xl
+    format:
+      dateStyle: long
+      timeStyle: short

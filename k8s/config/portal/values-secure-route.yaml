@@ -1,0 +1,15 @@
+routes:
+  portal:
+    hostnames:
+      - "home.arffornia.com"
+    rules:
+      - backendRefs:
+          - name: portal
+            port: 80
+    auth:
+      enabled: false
+    # LAN and tailnet only: the page has no login and lists the infrastructure.
+    ipFilter:
+      enabled: true
+      allowedCidrs:
+        - "192.168.1.0/24"
