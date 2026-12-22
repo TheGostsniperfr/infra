@@ -8,11 +8,15 @@ resources:
   - secret.yaml
   - nas-pv.yaml
   - deployment.yaml
+  - inbox-sorter/cronjob.yaml
 
 configMapGenerator:
   - name: files-config
     files:
       - config.yaml
+  - name: inbox-sorter
+    files:
+      - inbox-sorter/sort_inbox.py
 
 helmGlobals:
   chartHome: ../../../charts

@@ -1,0 +1,68 @@
+# Sorts data/inbox every 15 minutes. What goes where, and how to undo: README.md in this folder.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: inbox-sorter
+  namespace: files
+spec:
+  schedule: "*/15 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  startingDeadlineSeconds: 300
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 7200
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: inbox-sorter
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: sort
+              image: python:3.14.11-alpine3.25
+              command: ["python", "-I", "/app/sort_inbox.py"]
+              env:
+                - name: DATA_DIR
+                  value: /data
+                # simulate: only writes inbox/_plan.tsv. apply: moves the files.
+                - name: SORTER_MODE
+                  value: simulate
+                - name: PYTHONUNBUFFERED
+                  value: "1"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: app
+                  mountPath: /app
+                  readOnly: true
+                # The whole share in one mount: a rename between two subPath mounts would
+                # turn into a full copy over the network.
+                - name: nas
+                  mountPath: /data
+          volumes:
+            - name: app
+              configMap:
+                name: inbox-sorter
+            - name: nas
+              persistentVolumeClaim:
+                claimName: files-nas
