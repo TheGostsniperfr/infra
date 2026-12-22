@@ -130,3 +130,91 @@ spec:
       storage: 50Gi
   storageClassName: smb-nas
   volumeName: pv-nas-phone-videos-immich
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-nas-theatre-immich
+spec:
+  capacity:
+    storage: 2Ti
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: smb-nas
+  mountOptions:
+    - "uid=1000"
+    - "gid=1000"
+    - "vers=3.0"
+    - "dir_mode=0755"
+    - "file_mode=0644"
+    - "cache=strict"
+    - "noserverino"
+  csi:
+    driver: smb.csi.k8s.io
+    readOnly: true
+    volumeHandle: pv-nas-theatre-immich-handle
+    volumeAttributes:
+      source: "//192.168.1.49/raid5_proxmox/nextcloud/Theatre"
+    nodeStageSecretRef:
+      name: smb-nas-credentials
+      namespace: default
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: immich-theatre-pvc
+  namespace: immich
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 2Ti
+  storageClassName: smb-nas
+  volumeName: pv-nas-theatre-immich
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-nas-videos-immich
+spec:
+  capacity:
+    storage: 2Ti
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: smb-nas
+  mountOptions:
+    - "uid=1000"
+    - "gid=1000"
+    - "vers=3.0"
+    - "dir_mode=0755"
+    - "file_mode=0644"
+    - "cache=strict"
+    - "noserverino"
+  csi:
+    driver: smb.csi.k8s.io
+    readOnly: true
+    volumeHandle: pv-nas-videos-immich-handle
+    volumeAttributes:
+      source: "//192.168.1.49/raid5_proxmox/nextcloud/video"
+    nodeStageSecretRef:
+      name: smb-nas-credentials
+      namespace: default
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: immich-videos-pvc
+  namespace: immich
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 2Ti
+  storageClassName: smb-nas
+  volumeName: pv-nas-videos-immich

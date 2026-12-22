@@ -80,6 +80,20 @@ server:
       globalMounts:
         - path: /mnt/phone-videos
           readOnly: true
+    theatre:
+      enabled: true
+      type: persistentVolumeClaim
+      existingClaim: immich-theatre-pvc
+      globalMounts:
+        - path: /mnt/theatre
+          readOnly: true
+    videos:
+      enabled: true
+      type: persistentVolumeClaim
+      existingClaim: immich-videos-pvc
+      globalMounts:
+        - path: /mnt/videos
+          readOnly: true
 
 machine-learning:
   enabled: true
