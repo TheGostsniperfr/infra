@@ -1,0 +1,24 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: jellyfin
+
+resources:
+  - namespace.yaml
+  - nas-pv.yaml
+
+helmGlobals:
+  chartHome: ../../../charts
+
+helmCharts:
+  - name: jellyfin
+    repo: https://jellyfin.github.io/jellyfin-helm
+    version: "3.7.0"
+    releaseName: jellyfin
+    namespace: jellyfin
+    valuesFile: values.yaml
+
+  - name: secure-route
+    releaseName: jellyfin-routes
+    namespace: jellyfin
+    valuesFile: values-secure-route.yaml

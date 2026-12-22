@@ -77,6 +77,7 @@ locals {
     "auth"       = false
     "admin-auth" = false
     "immich"     = false
+    "jellyfin"   = false
     "ollama"     = false
     "ping"       = false
     "rcon"       = false
