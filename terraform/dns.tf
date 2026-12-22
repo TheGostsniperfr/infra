@@ -92,6 +92,12 @@ locals {
     "gitlab-registry" = false
     "gitlab-ssh"      = false # Raw SSH on 5522, Cloudflare cannot proxy it
   }
+
+  # Names whose route only accepts the LAN. They resolve to the gateway's LAN address: the VPN
+  # routes 192.168.1.0/24 only, so with the public address a remote device leaves through the
+  # internet and gets a 403.
+  lan_only_services   = ["files", "home", "jellyfin"]
+  gateway_lan_address = "192.168.1.241"
 }
 
 resource "cloudflare_dns_record" "cluster_services" {
@@ -99,8 +105,8 @@ resource "cloudflare_dns_record" "cluster_services" {
 
   zone_id = var.cloudflare_zone_id
   name    = each.key
-  type    = "CNAME"
-  content = "origin.${var.domain_name}"
+  type    = contains(local.lan_only_services, each.key) ? "A" : "CNAME"
+  content = contains(local.lan_only_services, each.key) ? local.gateway_lan_address : "origin.${var.domain_name}"
   ttl     = 1 # Auto
   proxied = each.value
 }
