@@ -250,3 +250,14 @@ resource "vault_policy" "crowdsec_policy" {
     mount_path = vault_mount.kvv2.path
   })
 }
+
+# -----------------------------------------------------------------------------
+# Files Policy
+# -----------------------------------------------------------------------------
+
+resource "vault_policy" "files_policy" {
+  name = "files-policy"
+  policy = templatefile("${path.module}/policies/files.hcl", {
+    mount_path = vault_mount.kvv2.path
+  })
+}

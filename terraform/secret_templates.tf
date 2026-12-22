@@ -1066,3 +1066,15 @@ resource "vault_kv_secret_v2" "crowdsec_lapi_secret" {
     registration_token = random_password.crowdsec_registration_token.result
   })
 }
+
+# -----------------------------------------------------------------------------
+# Files Secrets
+# -----------------------------------------------------------------------------
+
+resource "vault_kv_secret_v2" "files_oidc_secret" {
+  mount = vault_mount.kvv2.path
+  name  = "files/oidc"
+  data_json = jsonencode({
+    client_secret = keycloak_openid_client.files.client_secret
+  })
+}
