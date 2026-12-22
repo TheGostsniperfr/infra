@@ -25,6 +25,13 @@ server:
       name: Inbox
       config: &shared
         defaultEnabled: true
+        # Applied when a user is created. Without it a new user, even an admin, is read-only.
+        defaultPermissions:
+          view: true
+          download: true
+          modify: true
+          create: true
+          delete: true
     - path: /nas/photos
       name: Photos
       config: *shared
@@ -74,3 +81,6 @@ userDefaults:
     locale: fr
   listing:
     deleteWithoutConfirming: false
+  account:
+    permissions:
+      share: true
