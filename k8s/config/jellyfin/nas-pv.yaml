@@ -86,3 +86,47 @@ spec:
       storage: 2Ti
   storageClassName: smb-nas
   volumeName: pv-data-shows-jellyfin
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-data-tv-jellyfin
+spec:
+  capacity:
+    storage: 500Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: smb-nas
+  mountOptions:
+    - "uid=1000"
+    - "gid=1000"
+    - "vers=3.0"
+    - "dir_mode=0755"
+    - "file_mode=0644"
+    - "cache=strict"
+    - "noserverino"
+  csi:
+    driver: smb.csi.k8s.io
+    readOnly: true
+    volumeHandle: pv-data-tv-jellyfin-handle
+    volumeAttributes:
+      source: "//192.168.1.49/raid5_proxmox/data/tv"
+    nodeStageSecretRef:
+      name: smb-nas-credentials
+      namespace: default
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: jellyfin-data-tv
+  namespace: jellyfin
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 500Gi
+  storageClassName: smb-nas
+  volumeName: pv-data-tv-jellyfin
