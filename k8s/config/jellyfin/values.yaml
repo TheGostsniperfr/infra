@@ -1,0 +1,75 @@
+# Jellyfin: films and finished shows, streamed or downloaded by family and associations.
+# Chart: https://github.com/jellyfin/jellyfin-helm/tree/jellyfin-3.7.0/charts/jellyfin
+# Values reference: https://github.com/jellyfin/jellyfin-helm/blob/jellyfin-3.7.0/charts/jellyfin/values.yaml
+#
+# Media stay on the NAS and are mounted read-only: Jellyfin can never change or delete them.
+# Libraries, users and plugins live in the config volume and are managed in the web UI.
+
+image:
+  tag: "12.4"
+
+# The config volume is ReadWriteOnce: a rolling update would wait forever for the old Pod.
+deploymentStrategy:
+  type: Recreate
+
+serviceAccount:
+  automount: false
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+
+# No GPU on the nodes: video is converted on the CPU, so it gets no CPU limit.
+# Converted segments go to the cache emptyDir, bounded by the ephemeral-storage limit.
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+    ephemeral-storage: 1Gi
+  limits:
+    memory: 3Gi
+    ephemeral-storage: 20Gi
+
+persistence:
+  # Database, accounts, watch history and plugins. Snapshotted every night by Longhorn
+  # (k8s/config/longhorn/recurring-job-garage.yaml).
+  config:
+    storageClass: longhorn
+    size: 10Gi
+    labels:
+      recurring-job.longhorn.io/source: enabled
+      recurring-job-group.longhorn.io/garage: enabled
+    annotations:
+      argocd.argoproj.io/sync-options: Prune=false,Delete=false
+  # Replaced by the two read-only NAS volumes below.
+  media:
+    enabled: false
+
+volumes:
+  - name: films
+    persistentVolumeClaim:
+      claimName: jellyfin-films-pvc
+      readOnly: true
+  - name: theatre
+    persistentVolumeClaim:
+      claimName: jellyfin-theatre-pvc
+      readOnly: true
+
+volumeMounts:
+  - name: films
+    mountPath: /mnt/films
+    readOnly: true
+  - name: theatre
+    mountPath: /mnt/theatre
+    readOnly: true

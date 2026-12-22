@@ -1,0 +1,16 @@
+routes:
+  jellyfin:
+    hostnames:
+      - "jellyfin.arffornia.com"
+    rules:
+      - backendRefs:
+          - name: jellyfin
+            port: 8096
+    auth:
+      enabled: false  # Jellyfin has its own accounts, and its TV and phone apps cannot follow a gateway login
+    # LAN and tailnet only until the setup wizard is done: before that, the first visitor
+    # becomes the administrator. Opening it to family is a separate change.
+    ipFilter:
+      enabled: true
+      allowedCidrs:
+        - "192.168.1.0/24"
