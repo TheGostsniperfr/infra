@@ -8,6 +8,16 @@ resources:
   - secret.yaml
   - nas-pvc.yaml
 
+# Stopped on 2026-12-22, replaced by Immich and Jellyfin. Manifests and volumes are kept:
+# delete this block to start it again.
+replicas:
+  - name: nextcloud
+    count: 0
+  - name: nextcloud-redis-master
+    count: 0
+  - name: nextcloud-redis-replicas
+    count: 0
+
 helmGlobals:
   chartHome: ../../../charts
 
