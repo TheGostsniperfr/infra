@@ -47,6 +47,7 @@ resources:
   - ollama.yaml
   - plex.yaml
   - jellyfin.yaml
+  - files.yaml
   - coder.yaml
   - photo-ai.yaml
   - immich.yaml

@@ -1,0 +1,131 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: files-data
+  namespace: files
+  labels:
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/garage: enabled
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: files
+  namespace: files
+spec:
+  replicas: 1
+  # The data volume is ReadWriteOnce: a rolling update would wait forever for the old Pod.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: files
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: files
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: files
+          image: ghcr.io/gtsteffaniak/filebrowser:2.1.1-stable
+          env:
+            - name: FILEBROWSER_CONFIG
+              value: /config/config.yaml
+            - name: FILEBROWSER_OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: files-oidc
+                  key: client_secret
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1536Mi
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: data
+              mountPath: /data
+            - name: cache
+              mountPath: /cache
+            - name: tmp
+              mountPath: /tmp
+            # One subPath per folder keeps data/secrets and data/.trash out of the container.
+            - {name: nas, mountPath: /nas/inbox, subPath: inbox}
+            - {name: nas, mountPath: /nas/photos, subPath: photos}
+            - {name: nas, mountPath: /nas/phone, subPath: phone}
+            - {name: nas, mountPath: /nas/shows, subPath: shows}
+            - {name: nas, mountPath: /nas/videos, subPath: videos}
+            - {name: nas, mountPath: /nas/movies, subPath: movies}
+            - {name: nas, mountPath: /nas/tv, subPath: tv}
+            - {name: nas, mountPath: /nas/documents, subPath: documents}
+            - {name: nas, mountPath: /nas/software, subPath: software}
+            - {name: nas, mountPath: /nas/archives, subPath: archives}
+      volumes:
+        - name: config
+          configMap:
+            name: files-config
+        - name: data
+          persistentVolumeClaim:
+            claimName: files-data
+        - name: cache
+          emptyDir:
+            sizeLimit: 10Gi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 5Gi
+        - name: nas
+          persistentVolumeClaim:
+            claimName: files-nas
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: files
+  namespace: files
+spec:
+  selector:
+    app.kubernetes.io/name: files
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

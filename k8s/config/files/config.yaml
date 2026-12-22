@@ -1,0 +1,76 @@
+# FileBrowser Quantum: browse, search, move, upload and share the files of the NAS.
+# Docs: https://filebrowserquantum.com/en/docs/configuration/configuration-overview/
+# Reference: https://github.com/gtsteffaniak/filebrowser/tree/v2.1.1-stable
+#
+# Only folders listed in deployment.yaml exist in the container: data/secrets and data/.trash
+# are never mounted, so no setting or bug here can show them.
+
+http:
+  port: 8080
+  externalUrl: https://files.arffornia.com
+  # Envoy terminates TLS: without this the OIDC callback is built as http:// and refused.
+  trustProxyHeaders: true
+  trustedProxies: ["10.0.0.0/16"]  # Pod network, where Envoy runs
+
+server:
+  database:
+    path: /data/database.sqlite
+  cacheDir: /cache
+  disableUpdateCheck: true  # The image tag is pinned in Git
+  logging:
+    - levels: "info|warning|error"
+  # Order is the order of the sidebar.
+  sources:
+    - path: /nas/inbox
+      name: Inbox
+      config: &shared
+        defaultEnabled: true
+    - path: /nas/photos
+      name: Photos
+      config: *shared
+    - path: /nas/phone
+      name: Phone
+      config: *shared
+    - path: /nas/shows
+      name: Shows
+      config: *shared
+    - path: /nas/videos
+      name: Videos
+      config: *shared
+    - path: /nas/movies
+      name: Movies
+      config: *shared
+    - path: /nas/tv
+      name: TV
+      config: *shared
+    - path: /nas/documents
+      name: Documents
+      config: *shared
+    - path: /nas/software
+      name: Software
+      config: *shared
+    - path: /nas/archives
+      name: Archives
+      config: *shared
+
+# Feature: single sign-on, https://filebrowserquantum.com/en/docs/configuration/authentication/oidc/
+# The client secret comes from FILEBROWSER_OIDC_CLIENT_SECRET.
+auth:
+  methods:
+    password:
+      enabled: false
+    oidc:
+      enabled: true
+      clientId: files
+      issuerUrl: https://auth.arffornia.com/realms/arffornia
+      scopes: openid email profile groups
+      userIdentifier: preferred_username
+      userGroups: [infra]
+      adminGroup: infra
+
+userDefaults:
+  ui:
+    darkMode: true
+    locale: fr
+  listing:
+    deleteWithoutConfirming: false

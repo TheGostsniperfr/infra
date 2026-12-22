@@ -1,0 +1,15 @@
+routes:
+  files:
+    hostnames:
+      - "files.arffornia.com"
+    rules:
+      - backendRefs:
+          - name: files
+            port: 80
+    auth:
+      enabled: false  # FileBrowser signs in with Keycloak itself, to know who the user is
+    # LAN and tailnet only: this app can write to the whole NAS.
+    ipFilter:
+      enabled: true
+      allowedCidrs:
+        - "192.168.1.0/24"
