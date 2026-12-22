@@ -1,0 +1,21 @@
+# Docs: https://gethomepage.dev/configs/settings/
+title: Accueil
+language: fr
+theme: dark
+color: slate
+headerStyle: clean
+statusStyle: dot
+hideVersion: true
+disableUpdateCheck: true
+disableIndexing: true
+useEqualHeights: true
+layout:
+  Médias:
+    style: row
+    columns: 3
+  Outils:
+    style: row
+    columns: 4
+  Infrastructure:
+    style: row
+    columns: 4

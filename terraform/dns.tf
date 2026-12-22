@@ -79,6 +79,7 @@ locals {
     "immich"     = false
     "jellyfin"   = false
     "files"      = false
+    "home"       = false
     "ollama"     = false
     "ping"       = false
     "rcon"       = false
