@@ -30,7 +30,7 @@ nextcloud:
   extraVolumes:
     - name: nextcloud-nas-data
       persistentVolumeClaim:
-        claimName: nextcloud-nas-pvc
+        claimName: nextcloud-data-pvc
 
   extraVolumeMounts:
     - name: nextcloud-nas-data

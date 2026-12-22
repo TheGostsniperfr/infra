@@ -35,7 +35,7 @@ service:
 extraVolumes:
   - name: media
     persistentVolumeClaim:
-      claimName: plex-nas-pvc
+      claimName: plex-data-pvc
 
 extraVolumeMounts:
   - name: media

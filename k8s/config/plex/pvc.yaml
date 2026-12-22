@@ -14,7 +14,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: plex-nas-pvc
+  name: plex-data-pvc
   namespace: plex
 spec:
   accessModes:
@@ -23,4 +23,4 @@ spec:
     requests:
       storage: 100Gi
   storageClassName: smb-nas
-  volumeName: pv-nas-plex
+  volumeName: pv-data-plex

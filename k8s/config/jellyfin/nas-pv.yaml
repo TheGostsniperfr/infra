@@ -2,7 +2,7 @@
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: pv-nas-films-jellyfin
+  name: pv-data-movies-jellyfin
 spec:
   capacity:
     storage: 500Gi
@@ -22,9 +22,9 @@ spec:
   csi:
     driver: smb.csi.k8s.io
     readOnly: true
-    volumeHandle: pv-nas-films-jellyfin-handle
+    volumeHandle: pv-data-movies-jellyfin-handle
     volumeAttributes:
-      source: "//192.168.1.49/raid5_proxmox/nextcloud/films"
+      source: "//192.168.1.49/raid5_proxmox/data/movies"
     nodeStageSecretRef:
       name: smb-nas-credentials
       namespace: default
@@ -32,7 +32,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: jellyfin-films-pvc
+  name: jellyfin-data-movies
   namespace: jellyfin
 spec:
   accessModes:
@@ -41,12 +41,12 @@ spec:
     requests:
       storage: 500Gi
   storageClassName: smb-nas
-  volumeName: pv-nas-films-jellyfin
+  volumeName: pv-data-movies-jellyfin
 ---
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: pv-nas-theatre-jellyfin
+  name: pv-data-shows-jellyfin
 spec:
   capacity:
     storage: 2Ti
@@ -66,9 +66,9 @@ spec:
   csi:
     driver: smb.csi.k8s.io
     readOnly: true
-    volumeHandle: pv-nas-theatre-jellyfin-handle
+    volumeHandle: pv-data-shows-jellyfin-handle
     volumeAttributes:
-      source: "//192.168.1.49/raid5_proxmox/nextcloud/Theatre"
+      source: "//192.168.1.49/raid5_proxmox/data/shows"
     nodeStageSecretRef:
       name: smb-nas-credentials
       namespace: default
@@ -76,7 +76,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: jellyfin-theatre-pvc
+  name: jellyfin-data-shows
   namespace: jellyfin
 spec:
   accessModes:
@@ -85,4 +85,4 @@ spec:
     requests:
       storage: 2Ti
   storageClassName: smb-nas
-  volumeName: pv-nas-theatre-jellyfin
+  volumeName: pv-data-shows-jellyfin

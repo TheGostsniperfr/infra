@@ -62,35 +62,35 @@ server:
     photos:
       enabled: true
       type: persistentVolumeClaim
-      existingClaim: immich-photos-pvc
+      existingClaim: immich-data-photos
       globalMounts:
         - path: /mnt/photos
           readOnly: true
     phone-photos:
       enabled: true
       type: persistentVolumeClaim
-      existingClaim: immich-phone-photos-pvc
+      existingClaim: immich-data-phone-photos
       globalMounts:
         - path: /mnt/phone-photos
           readOnly: true
     phone-videos:
       enabled: true
       type: persistentVolumeClaim
-      existingClaim: immich-phone-videos-pvc
+      existingClaim: immich-data-phone-videos
       globalMounts:
         - path: /mnt/phone-videos
           readOnly: true
-    theatre:
+    shows:
       enabled: true
       type: persistentVolumeClaim
-      existingClaim: immich-theatre-pvc
+      existingClaim: immich-data-shows
       globalMounts:
-        - path: /mnt/theatre
+        - path: /mnt/shows
           readOnly: true
     videos:
       enabled: true
       type: persistentVolumeClaim
-      existingClaim: immich-videos-pvc
+      existingClaim: immich-data-videos
       globalMounts:
         - path: /mnt/videos
           readOnly: true

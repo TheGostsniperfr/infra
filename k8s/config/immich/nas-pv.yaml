@@ -2,7 +2,7 @@
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: pv-nas-photos-immich
+  name: pv-data-photos-immich
 spec:
   capacity:
     storage: 200Gi
@@ -22,9 +22,9 @@ spec:
   csi:
     driver: smb.csi.k8s.io
     readOnly: true
-    volumeHandle: pv-nas-photos-immich-handle
+    volumeHandle: pv-data-photos-immich-handle
     volumeAttributes:
-      source: "//192.168.1.49/raid5_proxmox/nextcloud/photos"
+      source: "//192.168.1.49/raid5_proxmox/data/photos"
     nodeStageSecretRef:
       name: smb-nas-credentials
       namespace: default
@@ -32,7 +32,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: immich-photos-pvc
+  name: immich-data-photos
   namespace: immich
 spec:
   accessModes:
@@ -41,12 +41,12 @@ spec:
     requests:
       storage: 200Gi
   storageClassName: smb-nas
-  volumeName: pv-nas-photos-immich
+  volumeName: pv-data-photos-immich
 ---
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: pv-nas-phone-photos-immich
+  name: pv-data-phone-photos-immich
 spec:
   capacity:
     storage: 50Gi
@@ -66,9 +66,9 @@ spec:
   csi:
     driver: smb.csi.k8s.io
     readOnly: true
-    volumeHandle: pv-nas-phone-photos-immich-handle
+    volumeHandle: pv-data-phone-photos-immich-handle
     volumeAttributes:
-      source: "//192.168.1.49/raid5_proxmox/nextcloud/Tél/Caméra"
+      source: "//192.168.1.49/raid5_proxmox/data/phone/photos"
     nodeStageSecretRef:
       name: smb-nas-credentials
       namespace: default
@@ -76,7 +76,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: immich-phone-photos-pvc
+  name: immich-data-phone-photos
   namespace: immich
 spec:
   accessModes:
@@ -85,12 +85,12 @@ spec:
     requests:
       storage: 50Gi
   storageClassName: smb-nas
-  volumeName: pv-nas-phone-photos-immich
+  volumeName: pv-data-phone-photos-immich
 ---
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: pv-nas-phone-videos-immich
+  name: pv-data-phone-videos-immich
 spec:
   capacity:
     storage: 50Gi
@@ -110,9 +110,9 @@ spec:
   csi:
     driver: smb.csi.k8s.io
     readOnly: true
-    volumeHandle: pv-nas-phone-videos-immich-handle
+    volumeHandle: pv-data-phone-videos-immich-handle
     volumeAttributes:
-      source: "//192.168.1.49/raid5_proxmox/nextcloud/Tél/Caméra 2"
+      source: "//192.168.1.49/raid5_proxmox/data/phone/videos"
     nodeStageSecretRef:
       name: smb-nas-credentials
       namespace: default
@@ -120,7 +120,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: immich-phone-videos-pvc
+  name: immich-data-phone-videos
   namespace: immich
 spec:
   accessModes:
@@ -129,12 +129,12 @@ spec:
     requests:
       storage: 50Gi
   storageClassName: smb-nas
-  volumeName: pv-nas-phone-videos-immich
+  volumeName: pv-data-phone-videos-immich
 ---
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: pv-nas-theatre-immich
+  name: pv-data-shows-immich
 spec:
   capacity:
     storage: 2Ti
@@ -154,9 +154,9 @@ spec:
   csi:
     driver: smb.csi.k8s.io
     readOnly: true
-    volumeHandle: pv-nas-theatre-immich-handle
+    volumeHandle: pv-data-shows-immich-handle
     volumeAttributes:
-      source: "//192.168.1.49/raid5_proxmox/nextcloud/Theatre"
+      source: "//192.168.1.49/raid5_proxmox/data/shows"
     nodeStageSecretRef:
       name: smb-nas-credentials
       namespace: default
@@ -164,7 +164,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: immich-theatre-pvc
+  name: immich-data-shows
   namespace: immich
 spec:
   accessModes:
@@ -173,12 +173,12 @@ spec:
     requests:
       storage: 2Ti
   storageClassName: smb-nas
-  volumeName: pv-nas-theatre-immich
+  volumeName: pv-data-shows-immich
 ---
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: pv-nas-videos-immich
+  name: pv-data-videos-immich
 spec:
   capacity:
     storage: 2Ti
@@ -198,9 +198,9 @@ spec:
   csi:
     driver: smb.csi.k8s.io
     readOnly: true
-    volumeHandle: pv-nas-videos-immich-handle
+    volumeHandle: pv-data-videos-immich-handle
     volumeAttributes:
-      source: "//192.168.1.49/raid5_proxmox/nextcloud/video"
+      source: "//192.168.1.49/raid5_proxmox/data/videos"
     nodeStageSecretRef:
       name: smb-nas-credentials
       namespace: default
@@ -208,7 +208,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: immich-videos-pvc
+  name: immich-data-videos
   namespace: immich
 spec:
   accessModes:
@@ -217,4 +217,4 @@ spec:
     requests:
       storage: 2Ti
   storageClassName: smb-nas
-  volumeName: pv-nas-videos-immich
+  volumeName: pv-data-videos-immich

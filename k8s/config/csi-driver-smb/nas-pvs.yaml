@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: pv-nas-nextcloud
+  name: pv-data-nextcloud
 spec:
   capacity:
     storage: 100Gi 
@@ -21,9 +21,9 @@ spec:
   csi:
     driver: smb.csi.k8s.io
     readOnly: false
-    volumeHandle: pv-nas-nextcloud-handle 
+    volumeHandle: pv-data-nextcloud-handle 
     volumeAttributes:
-      source: "//192.168.1.49/raid5_proxmox/nextcloud" 
+      source: "//192.168.1.49/raid5_proxmox/data" 
     nodeStageSecretRef:
       name: smb-nas-credentials
       namespace: default
@@ -31,7 +31,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolume
 metadata:
-  name: pv-nas-plex
+  name: pv-data-plex
 spec:
   capacity:
     storage: 100Gi 
@@ -51,9 +51,9 @@ spec:
   csi:
     driver: smb.csi.k8s.io
     readOnly: false
-    volumeHandle: pv-nas-plex-handle 
+    volumeHandle: pv-data-plex-handle 
     volumeAttributes:
-      source: "//192.168.1.49/raid5_proxmox/nextcloud/films" 
+      source: "//192.168.1.49/raid5_proxmox/data/movies" 
     nodeStageSecretRef:
       name: smb-nas-credentials
       namespace: default
