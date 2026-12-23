@@ -27,18 +27,19 @@ data:
 
           # mc-backup only runs while players are online, so a missing backup is not an error:
           # alert on the failures it logs. Exit code 1 means a file changed while tar read it,
-          # post-backup.sh still verifies that archive.
+          # post-backup.sh still verifies that archive. The five evenings of the test slot have their
+          # own script (k8s/config/arffornia/slot/evenings/evening.sh), which logs "evening: ERROR".
           - alert: MinecraftBackupFailed
             expr: |
               sum by (namespace) (
-                count_over_time({namespace=~"arffornia-server-.*", container=~".*-mc-backup"}
-                  |~ "post-backup: ERROR|Backup failed with exit code [2-9]" [1h])
+                count_over_time({namespace=~"arffornia-server-.*|arffornia-slot", container=~".*-mc-backup|evening-backup"}
+                  |~ "post-backup: ERROR|Backup failed with exit code [2-9]|evening: ERROR" [1h])
               ) > 0
             labels:
               severity: warning
             annotations:
               summary: "{{ $labels.namespace }} world backup failed"
-              description: "mc-backup or its post-backup check logged an error in the last hour: the newest archive may be missing or broken."
+              description: "The backup container logged an error in the last hour: the newest archive may be missing or broken."
 
       # sshd lines from the nodes' journal (Alloy, job="node-auth"). The source IP is a label of the
       # alert only, never of the stream: these rules only produce a series on rare events.
