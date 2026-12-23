@@ -1,6 +1,6 @@
 # The beta launcher always asks the test slot for the kind `launcher`. The longer path wins over the
 # slot's /pack/ route, so during the five evenings it gets the demo pack, like the server.
-# Feature: https://gateway-api.sigs.k8s.io/reference/spec/#httprouterule
+# Feature: https://gateway-api.sigs.k8s.io/guides/user-guides/http-redirect-rewrite/
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
