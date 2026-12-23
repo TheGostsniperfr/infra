@@ -93,9 +93,9 @@ locals {
     "gitlab-ssh"      = false # Raw SSH on 5522, Cloudflare cannot proxy it
   }
 
-  # Names whose route only accepts the LAN. They resolve to the gateway's LAN address: the VPN
-  # routes 192.168.1.0/24 only, so with the public address a remote device leaves through the
-  # internet and gets a 403.
+  # Names whose route only accepts the LAN. They resolve to the gateway's LAN address: with
+  # the public address a remote device leaves through the internet and gets a 403. Tailscale
+  # clients reach it through the /32 that edge advertises (dotfiles hosts/edge).
   lan_only_services   = ["files", "home", "jellyfin"]
   gateway_lan_address = "192.168.1.241"
 }

@@ -3,7 +3,8 @@
 A Terraform root separate from `../`, so that changing a Proxmox guest does not need Vault,
 Keycloak or Cloudflare. It manages:
 
-- `edge` (`edge.tf`): the always-on NixOS LXC, Tailscale subnet router for `192.168.1.0/24`.
+- `edge` (`edge.tf`): the always-on NixOS LXC, Tailscale subnet router for the LAN
+  (4via6 site 7) and for the cluster gateway `192.168.1.241`.
   Its system comes from the dotfiles host `hosts/edge`.
 - the tailnet policy and edge's auth key (`tailscale.tf`).
 
@@ -87,10 +88,10 @@ The auth key is single use and only needed once:
 
 ```sh
 terraform output -raw edge_tailscale_auth_key \
-  | ssh root@192.168.1.4 'tailscale up --auth-key=file:/dev/stdin --advertise-routes=192.168.1.0/24'
+  | ssh root@192.168.1.4 'tailscale up --auth-key=file:/dev/stdin --advertise-routes=fd7a:115c:a1e0:b1a:0:7:c0a8:100/120,192.168.1.241/32'
 ```
 
-The route is approved by `autoApprovers`. In the Tailscale app, enable "Use Tailscale subnets"
+The routes are approved by `autoApprovers`. In the Tailscale app, enable "Use Tailscale subnets"
 where the client does not accept routes by default (Linux: `tailscale set --accept-routes`).
 
 ### Updates

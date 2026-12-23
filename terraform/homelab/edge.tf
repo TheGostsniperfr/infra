@@ -1,5 +1,5 @@
 # edge: the always-on entry point of the LAN, a NixOS LXC (hosts/edge in the dotfiles flake).
-# It is a Tailscale subnet router for 192.168.1.0/24, so nothing else needs a port forward
+# It is a Tailscale subnet router for the LAN (routes in hosts/edge), so nothing else needs a port forward
 # on the box to be reached from outside. Address from docs/network/ip-plan.md.
 
 resource "proxmox_virtual_environment_file" "edge_template" {

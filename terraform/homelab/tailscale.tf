@@ -12,10 +12,12 @@ resource "tailscale_acl" "this" {
       "tag:subnet-router" = ["autogroup:admin"]
     }
 
-    # edge's route is approved without a click in the admin console.
+    # edge's routes: the LAN as 4via6 site 7, plus the cluster gateway's /32 (inside the /24).
+    # They are approved without a click in the admin console.
     autoApprovers = {
       routes = {
-        "192.168.1.0/24" = ["tag:subnet-router"]
+        "192.168.1.0/24"                      = ["tag:subnet-router"]
+        "fd7a:115c:a1e0:b1a:0:7:c0a8:100/120" = ["tag:subnet-router"]
       }
     }
 
