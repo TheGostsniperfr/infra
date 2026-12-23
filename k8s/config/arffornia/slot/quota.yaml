@@ -13,4 +13,6 @@ spec:
     pods: "4"
     services.loadbalancers: "1"
     services.nodeports: "0"
-    persistentvolumeclaims: "0"
+    # The two volumes of the five evenings (evenings/volumes.yaml), and no other.
+    persistentvolumeclaims: "2"
+    requests.storage: 70Gi

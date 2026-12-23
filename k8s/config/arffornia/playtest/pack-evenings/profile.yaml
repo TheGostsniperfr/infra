@@ -1,0 +1,28 @@
+# ../pack/profile.yaml for the kinds of the demo pack. The demo already uses its own LuckPerms storage.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pack-files-profile
+  namespace: arffornia-slot
+data:
+  profile.json: |
+    {
+      "mods": [{ "owner": "Arffornia", "repoName": "Arffornia_Mods" }],
+      "files": [
+        {
+          "kinds": ["demo-server"],
+          "path": "config/neoforwarding-server.toml",
+          "replace": [
+            { "from": "enableForwarding = true", "to": "enableForwarding = false" },
+            { "from": "enableEmbeddedCrossStitch = true", "to": "enableEmbeddedCrossStitch = false" }
+          ]
+        },
+        {
+          "kinds": ["demo-launcher"],
+          "path": "config/arffornia-common.toml",
+          "replace": [
+            { "from": "https://arffornia.com/api", "to": "https://staging.arffornia.com/api" }
+          ]
+        }
+      ]
+    }

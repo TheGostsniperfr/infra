@@ -1,0 +1,18 @@
+# The "five evenings" mode of the test slot: the same workload as ../pack, with the demo pack and a
+# world that is kept. Deployed instead of ../pack only while envs/slot.yaml in Arffornia_Playtest
+# says `world: evenings`; any other file runs the throwaway mode, which this folder does not touch.
+# Volumes, credentials and backup script: ../../slot/evenings.
+# Runbook: docs/runbooks/arffornia-five-evenings.md
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: arffornia-slot
+
+resources:
+  - ../pack
+  - launcher-route.yaml
+
+patches:
+  - path: server.yaml
+  - path: config.yaml
+  - path: profile.yaml

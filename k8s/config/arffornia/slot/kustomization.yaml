@@ -13,6 +13,9 @@ resources:
   - networkpolicy.yaml
   - offhours-guard.yaml
 
+components:
+  - evenings
+
 helmGlobals:
   chartHome: ../../../../charts
 

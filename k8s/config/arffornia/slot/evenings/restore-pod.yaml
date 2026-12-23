@@ -1,0 +1,54 @@
+# Applied by hand, server stopped, to restore a backup (docs/runbooks/arffornia-five-evenings.md).
+# Not in any kustomization: Argo CD never creates it.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: evening-restore
+  namespace: arffornia-slot
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  activeDeadlineSeconds: 7200
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 3000
+    fsGroup: 2000
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: restore
+      image: postgres:17.6-bookworm@sha256:f3bd19c606e442c3d7bdfa8002e03fe260a1023351e0ea4598032022b68dd6e3
+      command: ["sleep", "7200"]
+      env:
+        - {name: TZ, value: Europe/Paris}
+        - {name: PGHOST, value: postgres.arffornia-staging.svc.cluster.local}
+        - {name: PGDATABASE, value: arffornia}
+      envFrom:
+        - secretRef:
+            name: slot-evenings-db
+      resources:
+        requests: {cpu: 500m, memory: 256Mi}
+        limits: {cpu: 500m, memory: 256Mi}
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: ["ALL"]
+      volumeMounts:
+        - {name: data, mountPath: /data}
+        - {name: backups, mountPath: /backups}
+        - {name: scripts, mountPath: /scripts, readOnly: true}
+        - {name: tmp, mountPath: /tmp}
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: slot-evenings-data
+    - name: backups
+      persistentVolumeClaim:
+        claimName: slot-evenings-backup
+    - name: scripts
+      configMap:
+        name: slot-evenings-scripts
+    - name: tmp
+      emptyDir: {}

@@ -1,0 +1,27 @@
+# The beta launcher always asks the test slot for the kind `launcher`. The longer path wins over the
+# slot's /pack/ route, so during the five evenings it gets the demo pack, like the server.
+# Feature: https://gateway-api.sigs.k8s.io/reference/spec/#httprouterule
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: evenings-launcher-pack
+spec:
+  parentRefs:
+    - name: shared-gateway
+      namespace: gateway-infra
+  hostnames:
+    - test.arffornia.com
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /pack/config/launcher
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /config/demo-launcher
+      backendRefs:
+        - name: pack-files
+          port: 80

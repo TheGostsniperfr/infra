@@ -1,0 +1,35 @@
+# The two volumes of the "five evenings" mode (../../playtest/pack-evenings). They are here, not in
+# the app `playtest-slot`, because Argo CD deletes that app each time envs/slot.yaml is removed or
+# expires: the world must outlive it. The throwaway mode never mounts them.
+# Runbook: docs/runbooks/arffornia-five-evenings.md
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: slot-evenings-data
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    # After the quota that allows it.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: slot-evenings-backup
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    # After the quota that allows it.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: smb-nas
+  # k8s/config/csi-driver-smb/nas-pvs.yaml
+  volumeName: pv-arffornia-backup-slot
+  resources:
+    requests:
+      storage: 50Gi
