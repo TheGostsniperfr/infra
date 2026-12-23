@@ -101,7 +101,7 @@ restore() {
   local from stamp
   from="$(find_backup "${1:-}")" || { echo "$from"; exit 1; }
   stamp="$(date +%Y%m%d-%H%M%S)"
-  (exec 3<>"/dev/tcp/${SERVER_HOST:-arffornia-slot-minecraft}/25565") 2>/dev/null && die "the server is running: stop it first"
+  (exec 3<>"/dev/tcp/${SERVER_HOST:-arffornia-slot-minecraft}/${SERVER_PORT:-25565}") 2>/dev/null && die "the server is running: stop it first"
   is_good "$from" || die "$from is damaged: nothing was changed"
 
   mkdir -p "$BACKUPS/keep/before-restore-$stamp" || die "cannot write to $BACKUPS"
@@ -111,7 +111,7 @@ restore() {
 
   # The schema is dropped so that a table a newer website added does not survive. One transaction:
   # an error leaves the current database as it was.
-  { echo 'DROP SCHEMA public CASCADE; CREATE SCHEMA public AUTHORIZATION pg_database_owner;'
+  { echo 'SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public AUTHORIZATION pg_database_owner;'
     pg_restore --no-owner --no-acl -f - "$from/site.dump"; } > /tmp/restore.sql || die "cannot read the database dump: nothing was changed"
   psql -q -v ON_ERROR_STOP=1 --single-transaction -f /tmp/restore.sql >/dev/null || die "the database refused the backup: nothing was changed"
   rm -f /tmp/restore.sql
