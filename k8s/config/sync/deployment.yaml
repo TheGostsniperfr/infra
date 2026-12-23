@@ -1,0 +1,138 @@
+# Syncthing server: keeps ~/Desktop of Brian's PCs in sync with data/documents on the NAS.
+# Adding a PC, restoring a file: README.md in this folder.
+# Image: https://docs.syncthing.net/v2.1.7/users/syncthing
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: syncthing-state
+  namespace: sync
+  labels:
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/garage: enabled
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: syncthing
+  namespace: sync
+spec:
+  replicas: 1
+  # Two servers with the same key and database would corrupt each other.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: syncthing
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: syncthing
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: config
+          image: syncthing/syncthing:2.1.7
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              [ -s /state/key.pem ] || /bin/syncthing generate --home=/state
+              cp /config/config.xml /state/config.xml
+              /bin/syncthing device-id --home=/state
+          securityContext: &restricted
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: state
+              mountPath: /state
+            - name: config
+              mountPath: /config
+              readOnly: true
+      containers:
+        - name: syncthing
+          image: syncthing/syncthing:2.1.7
+          command: ["/bin/syncthing", "serve", "--home=/state", "--no-browser", "--no-upgrade", "--no-restart"]
+          env:
+            - name: HOME
+              value: /state
+            # The image default would open the GUI to the whole cluster, without a password.
+            - name: STGUIADDRESS
+              value: 127.0.0.1:8384
+          ports:
+            - name: sync
+              containerPort: 22000
+          readinessProbe: &probe
+            exec:
+              command: ["wget", "-qO-", "http://127.0.0.1:8384/rest/noauth/health"]
+            timeoutSeconds: 5
+          livenessProbe:
+            <<: *probe
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            failureThreshold: 5
+          securityContext: *restricted
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: state
+              mountPath: /state
+            - name: documents
+              mountPath: /documents
+      volumes:
+        - name: state
+          persistentVolumeClaim:
+            claimName: syncthing-state
+        - name: config
+          configMap:
+            name: syncthing-config
+        - name: documents
+          persistentVolumeClaim:
+            claimName: sync-documents
+---
+# No port forward on the box: LAN, or Tailscale through edge (192-168-1-247-via-7).
+apiVersion: v1
+kind: Service
+metadata:
+  name: syncthing
+  namespace: sync
+  annotations:
+    metallb.universe.tf/loadBalancerIPs: 192.168.1.247
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/name: syncthing
+  ports:
+    - name: sync
+      port: 22000
+      targetPort: sync

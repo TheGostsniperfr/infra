@@ -37,7 +37,8 @@ Every LoadBalancer pins its address with `metallb.universe.tf/loadBalancerIPs`.
 | `.244` | left out of the pool on purpose | |
 | `.245` | `arffornia-slot/test-slot-minecraft` | 25566 |
 | `.246` | `postgres/postgres-lb` | none, LAN only |
-| `.247-.250` | free, in the pool | |
+| `.247` | `sync/syncthing` (TCP 22000) | none, LAN and Tailscale only |
+| `.248-.250` | free, in the pool | |
 | `.251-.253` | reserved for the pool, not in it yet | |
 
 ## Migration status

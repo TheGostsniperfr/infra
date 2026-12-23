@@ -1,0 +1,35 @@
+<!-- Copied over the running config at every start: change it here, not through the API.
+     Format: https://docs.syncthing.net/v2.1.7/users/config
+     Device IDs are public. The private key is generated once on the Longhorn volume. -->
+<configuration version="52">
+    <device id="HV536ZV-D6W6IJM-S4YYHYZ-TOC7AUP-ANCASR6-Y7NUYQS-DRI365G-JGXYXQ6" name="workstation">
+        <address>dynamic</address>
+    </device>
+
+    <folder id="desktop" label="Desktop" path="/documents" type="sendreceive" rescanIntervalS="600" fsWatcherEnabled="false" ignorePerms="true">
+        <device id="HV536ZV-D6W6IJM-S4YYHYZ-TOC7AUP-ANCASR6-Y7NUYQS-DRI365G-JGXYXQ6"></device>
+        <!-- Replaced and deleted files stay 90 days in data/documents/.stversions. -->
+        <versioning type="staggered">
+            <param key="maxAge" val="7776000"></param>
+            <cleanupIntervalS>3600</cleanupIntervalS>
+        </versioning>
+    </folder>
+
+    <!-- Only reachable from inside the Pod, so it needs no password. -->
+    <gui enabled="true" tls="false">
+        <address>127.0.0.1:8384</address>
+    </gui>
+
+    <!-- LAN and Tailscale only: no public discovery, relay, port mapping or telemetry. -->
+    <options>
+        <listenAddress>tcp://0.0.0.0:22000</listenAddress>
+        <globalAnnounceEnabled>false</globalAnnounceEnabled>
+        <localAnnounceEnabled>false</localAnnounceEnabled>
+        <relaysEnabled>false</relaysEnabled>
+        <natEnabled>false</natEnabled>
+        <urAccepted>-1</urAccepted>
+        <crashReportingEnabled>false</crashReportingEnabled>
+        <autoUpgradeIntervalH>0</autoUpgradeIntervalH>
+        <startBrowser>false</startBrowser>
+    </options>
+</configuration>
