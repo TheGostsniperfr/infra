@@ -48,6 +48,7 @@ resources:
   - plex.yaml
   - jellyfin.yaml
   - files.yaml
+  - sync.yaml
   - portal.yaml
   - coder.yaml
   - photo-ai.yaml

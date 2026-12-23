@@ -1,0 +1,43 @@
+# SMB mount of data/documents only: the rest of the NAS stays out of reach of the sync server.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-data-documents-sync
+spec:
+  capacity:
+    storage: 100Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: smb-nas
+  mountOptions:
+    - "uid=1000"
+    - "gid=1000"
+    - "vers=3.0"
+    - "dir_mode=0755"
+    - "file_mode=0644"
+    - "cache=strict"
+    - "noserverino"
+  csi:
+    driver: smb.csi.k8s.io
+    volumeHandle: pv-data-documents-sync-handle
+    volumeAttributes:
+      source: "//192.168.1.49/raid5_proxmox/data/documents"
+    nodeStageSecretRef:
+      name: smb-nas-credentials
+      namespace: default
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sync-documents
+  namespace: sync
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 100Gi
+  storageClassName: smb-nas
+  volumeName: pv-data-documents-sync

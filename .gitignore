@@ -4,3 +4,4 @@ k8s/**/charts/
 *.tfstate.*
 *.tfvars
 *.tfvars.json
+__pycache__/

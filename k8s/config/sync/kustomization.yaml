@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: sync
+
+resources:
+  - namespace.yaml
+  - nas-pv.yaml
+  - deployment.yaml
+
+configMapGenerator:
+  - name: syncthing-config
+    files:
+      - config.xml
