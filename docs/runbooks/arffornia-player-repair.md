@@ -36,8 +36,10 @@ Puts back inventory, ender chest, position, XP and worn accessories as they were
 2. Their UUID, in lower case with dashes: `kubectl -n arffornia-slot exec deploy/arffornia-slot-minecraft -c arffornia-slot-minecraft -- cat /data/usercache.json`
 3. ```sh
    evening list
-   evening player <backup> <uuid>
+   evening player <backup> <uuid> | kubectl -n $NS exec -i $D -c arffornia-slot-minecraft -- \
+     env RCON_CLI=rcon-cli bash /scripts/evening.sh put-player <uuid>
    ```
+   The first command only reads the backup, the second one writes from the server's own container.
    It refuses a player who is online and keeps the current file next to the new one. **Tested locally** with a made-up player file, not with a real player.
 4. The player joins and checks.
 
