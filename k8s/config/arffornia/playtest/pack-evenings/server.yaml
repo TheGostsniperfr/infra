@@ -29,9 +29,10 @@ spec:
       containers:
         - name: arffornia-slot-minecraft
           env:
-            # Minecraft names, separated by commas. Add the friends here before evening 1.
-            - name: WHITELIST
-              value: "The_Gost_sniper"
+            # Friends are added with `whitelist add` in the console, never here: this repository is
+            # public. The start merges this list into the kept whitelist.json, it removes nobody.
+            - name: EXISTING_WHITELIST_FILE
+              value: MERGE
             - name: DIFFICULTY
               value: normal
             - name: MOTD
@@ -42,16 +43,20 @@ spec:
                 # With a player online, FTB Chunks makes the stop fail before the world is saved
                 # (kit/lib/demo.mjs in Arffornia_Playtest).
                 command: ["sh", "-c", "rcon-cli 'kick @a'; rcon-cli 'save-all flush'"]
+          volumeMounts:
+            # `evening.sh put-player`: only this container writes in the world while it runs.
+            - {name: evening-scripts, mountPath: /scripts, readOnly: true}
         - name: evening-backup
           # Same major version as the staging database: pg_dump must not be older than the server.
           image: postgres:17.6-bookworm@sha256:f3bd19c606e442c3d7bdfa8002e03fe260a1023351e0ea4598032022b68dd6e3
           command: ["bash", "/scripts/evening.sh", "run"]
           env:
             - {name: TZ, value: Europe/Paris}
-            # Before the 03:00 sleep of ../../slot/offhours-guard.yaml, with time to finish.
+            # Before the 03:00 sleep of ../../slot/offhours-guard.yaml. A backup that sleep cuts
+            # short is made again at the next start.
             - {name: BACKUP_AT, value: "0230"}
-            - {name: SLEEP_AT, value: "0300"}
-            - {name: KEEP_EVENINGS, value: "14"}
+            # More than the longest booking (21 days), so nights without play never push out night 1.
+            - {name: KEEP_EVENINGS, value: "30"}
             - {name: PGHOST, value: postgres.arffornia-staging.svc.cluster.local}
             - {name: PGDATABASE, value: arffornia}
             - {name: RCON_HOST, value: 127.0.0.1}
