@@ -5,9 +5,13 @@
     <device id="HV536ZV-D6W6IJM-S4YYHYZ-TOC7AUP-ANCASR6-Y7NUYQS-DRI365G-JGXYXQ6" name="workstation">
         <address>dynamic</address>
     </device>
+    <device id="W7JCHDK-QQLXVLT-D4AMGIB-QV75UHT-ZNC23NI-EFQRZ2N-U2L5XO3-ZU2SCAR" name="qperr">
+        <address>dynamic</address>
+    </device>
 
     <folder id="desktop" label="Desktop" path="/documents" type="sendreceive" rescanIntervalS="600" fsWatcherEnabled="false" ignorePerms="true">
         <device id="HV536ZV-D6W6IJM-S4YYHYZ-TOC7AUP-ANCASR6-Y7NUYQS-DRI365G-JGXYXQ6"></device>
+        <device id="W7JCHDK-QQLXVLT-D4AMGIB-QV75UHT-ZNC23NI-EFQRZ2N-U2L5XO3-ZU2SCAR"></device>
         <!-- Replaced and deleted files stay 90 days in data/documents/.stversions. -->
         <versioning type="staggered">
             <param key="maxAge" val="7776000"></param>
