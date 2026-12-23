@@ -4,7 +4,8 @@
 # slot` or the reaper deletes it, and Argo prunes the app. Its provisioningRef and modTag only
 # reach two pod annotations (k8s/config/arffornia/playtest/pack), never the manifests' structure.
 # `world: evenings` in that file, and only that exact value, runs ../pack-evenings instead: the demo
-# pack on a world that is kept (docs/runbooks/arffornia-five-evenings.md).
+# pack on a world that is kept (docs/runbooks/arffornia-five-evenings.md). It needs a frozen version,
+# a full commit and a mod release; anything else runs the throwaway mode.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -28,11 +29,11 @@ spec:
       finalizers:
         - resources-finalizer.argocd.argoproj.io
     spec:
-      project: playtest
+      project: playtest-pack
       source:
         repoURL: https://github.com/TheGostsniperfr/infra.git
         targetRevision: HEAD
-        path: 'k8s/config/arffornia/playtest/pack{{ if eq (dig "world" "" . | toString) "evenings" }}-evenings{{ end }}'
+        path: 'k8s/config/arffornia/playtest/pack{{ if and (eq (dig "world" "" . | toString) "evenings") (regexMatch "^[0-9a-f]{40}$" (toString .provisioningRef)) (regexMatch "^v[0-9]+[.][0-9]+[.][0-9]+$" (toString .modTag)) }}-evenings{{ end }}'
         kustomize:
           commonAnnotations:
             playtest.arffornia.com/provisioning-ref: "{{ .provisioningRef }}"
