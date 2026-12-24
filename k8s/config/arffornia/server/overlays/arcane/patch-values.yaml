@@ -1,6 +1,36 @@
 minecraftServer:
   motd: "Arffornia backend: arcane" # not shown to players, see base/values.yaml
 
+# The private beta: a new world with the small pack, in its own folder of the volume. The previous
+# world, its mods and its configs stay untouched at the root of the volume: the small pack must never
+# open that world, the game would drop every block it does not know.
+# Never use `existingClaim` here: the chart would stop rendering the volume claim and Argo CD would
+# prune it with the old world.
+persistence:
+  dataDir:
+    subPath: private-beta
+
+# The base init container with the small pack (KIND) and the same folder. Provisioning
+# config/packs.json must name demo-launcher for `production`, so that players install the same pack.
+initContainers:
+  - name: config-updater
+    image: ghcr.io/arffornia/config-updater:updater-0.0.8@sha256:a6cf42b979a3184e79a1866c3a99b333d46b58338b53a7637b40ee709e6d5a0d
+    env:
+      - name: KIND
+        value: demo-server
+    envFrom:
+      - configMapRef:
+          name: arffornia-server-config
+      - configMapRef:
+          name: arffornia-server-addition-config
+    resources:
+      requests: {cpu: 500m, memory: 256Mi}
+      limits: {cpu: 500m, memory: 256Mi}
+    volumeMounts:
+      - name: datadir
+        mountPath: /data
+        subPath: private-beta
+
 # Only listed players can join. Names stay out of this public repo: an operator runs
 # `/whitelist add <name>` in game, and the list lives in /data/whitelist.json. Operators always get in.
 # Feature: https://docker-minecraft-server.readthedocs.io/en/latest/configuration/server-properties/#whitelist-players
@@ -28,7 +58,8 @@ mcbackup:
   pruneBackupsDays: 0
 
   extraEnv:
-    INCLUDES: "world,whitelist.json,banned-players.json,banned-ips.json"
+    # From the root of the volume: the chart gives this sidecar the whole volume, not the subPath.
+    INCLUDES: "private-beta/world,private-beta/whitelist.json,private-beta/banned-players.json,private-beta/banned-ips.json"
     PRUNE_BACKUPS_COUNT: "14"
     MONTHLY_KEEP: "0"
     VERIFY_BACKUP: "true"

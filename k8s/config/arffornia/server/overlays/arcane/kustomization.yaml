@@ -21,3 +21,23 @@ helmCharts:
     additionalValuesFiles: # Shallow merge
       - patch-values.yaml
 
+patches:
+  # Pruning counts every archive of its folder, whatever the world: in /backups the beta would delete
+  # the previous world's archives. The chart also mounts the volume at mcbackup.destDir, so only the
+  # variable changes.
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: arffornia-server-arcane-minecraft
+        namespace: arffornia-server-arcane
+      spec:
+        template:
+          spec:
+            containers:
+              # Named only to stay the first container of the pod: a patch puts its own first.
+              - name: arffornia-server-arcane-minecraft
+              - name: arffornia-server-arcane-minecraft-mc-backup
+                env:
+                  - name: DEST_DIR
+                    value: /backups/private-beta
