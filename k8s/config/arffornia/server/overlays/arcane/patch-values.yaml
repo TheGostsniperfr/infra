@@ -1,5 +1,8 @@
 minecraftServer:
   motd: "Arffornia backend: arcane" # not shown to players, see base/values.yaml
+  # Read only when the world is created. This one has dry flat ground for the station at 1184 1052,
+  # checked with the small pack. A pack change that adds or changes world generation can move it.
+  levelSeed: "8040544746749305725"
 
 # The private beta: a new world with the small pack, in its own folder of the volume. The previous
 # world, its mods and its configs stay untouched at the root of the volume: the small pack must never
