@@ -23,6 +23,10 @@ data:
   # Home page online-players tile: Server List Ping to the Velocity proxy.
   MINECRAFT_STATUS_ADDRESS: "arffornia-proxy-velocity-minecraft-proxy.arffornia-proxy-velocity:25565"
 
+  # The daily gift is a key for the streak crate of the station, not a lucky box. Needs the crates in
+  # the world and the mod that gives keys. Rewards already waiting for a player do not change.
+  REWARDS_STREAK_AS_KEYS: "true"
+
   LOG_CHANNEL: "stack"
   LOG_STACK: "single"
   LOG_DEPRECATIONS_CHANNEL: "null"
