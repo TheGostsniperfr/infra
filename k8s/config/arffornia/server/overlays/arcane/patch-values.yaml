@@ -1,6 +1,12 @@
 minecraftServer:
   motd: "Arffornia backend: arcane" # not shown to players, see base/values.yaml
 
+# Only listed players can join. Names stay out of this public repo: an operator runs
+# `/whitelist add <name>` in game, and the list lives in /data/whitelist.json. Operators always get in.
+# Feature: https://docker-minecraft-server.readthedocs.io/en/latest/configuration/server-properties/#whitelist-players
+extraEnv:
+  ENABLE_WHITELIST: "true"
+
 # World backups. Restore procedure: docs/runbooks/arffornia-world-backups.md
 # Retention is by COUNT, never by age, so starting the cluster after months off deletes nothing.
 #   - daily archives:   the PRUNE_BACKUPS_COUNT newest ones stay in /backups
@@ -22,7 +28,7 @@ mcbackup:
   pruneBackupsDays: 0
 
   extraEnv:
-    INCLUDES: "world"
+    INCLUDES: "world,whitelist.json,banned-players.json,banned-ips.json"
     PRUNE_BACKUPS_COUNT: "14"
     MONTHLY_KEEP: "0"
     VERIFY_BACKUP: "true"
