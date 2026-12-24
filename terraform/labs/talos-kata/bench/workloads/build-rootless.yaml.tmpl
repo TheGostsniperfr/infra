@@ -1,0 +1,59 @@
+# Real build: rootless BuildKit, the backend-like Dockerfile of tests/00-namespace.yaml, state on the emptyDir
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Name }}
+  namespace: {{ .Namespace }}
+  labels: { app.kubernetes.io/part-of: kata-bench }
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels: { app.kubernetes.io/part-of: kata-bench }
+      annotations:
+{{- range $k, $v := .Annotations }}
+        {{ $k }}: {{ quote $v }}
+{{- end }}
+    spec:
+{{- if .Handler }}
+      runtimeClassName: {{ .Handler }}
+{{- end }}
+      restartPolicy: Never
+      securityContext:
+        fsGroup: 1000
+      containers:
+        - name: buildkit
+          image: moby/buildkit:v0.35.1-rootless
+          command: [/bin/sh, -c]
+          args:
+            - |
+              set -e
+              now() { awk '{print $1}' /proc/uptime; }
+              t0=$(now)
+              rootlesskit buildkitd --oci-worker-no-process-sandbox --addr unix:///tmp/bk.sock > /tmp/buildkitd.log 2>&1 &
+              until buildctl --addr unix:///tmp/bk.sock debug workers > /dev/null 2>&1; do sleep 0.2; done
+              echo "BENCH buildkitd_ready_s=$(awk -v a=$t0 -v b=$(now) 'BEGIN{printf "%.2f", b-a}')"
+              buildctl --addr unix:///tmp/bk.sock debug workers -v | grep -i snapshotter || true
+              t=$(now)
+              buildctl --addr unix:///tmp/bk.sock build \
+                --frontend dockerfile.v0 --local context=/context --local dockerfile=/context \
+                --output type=image,name=lab.local/backend:test,push=false \
+                || { tail -n 30 /tmp/buildkitd.log; exit 1; }
+              echo "BENCH build_s=$(awk -v a=$t -v b=$(now) 'BEGIN{printf "%.2f", b-a}')"
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            allowPrivilegeEscalation: true
+            seccompProfile: { type: Unconfined }
+            appArmorProfile: { type: Unconfined }
+          resources:
+            requests: { cpu: "1", memory: 3Gi }
+            limits: { cpu: "2", memory: 3Gi }
+          volumeMounts:
+            - { name: context, mountPath: /context }
+            - { name: state, mountPath: /home/user/.local/share/buildkit }
+      volumes:
+        - name: context
+          configMap: { name: build-context }
+        - name: state
+          emptyDir: { sizeLimit: 12Gi{{ if .Medium }}, medium: {{ .Medium }}{{ end }} }

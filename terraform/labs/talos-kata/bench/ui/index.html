@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc Kata · talos-kata</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f5f5f2;--surface:#ffffff;--line:#e4e4df;--grid:#ecece7;
+  --text:#191919;--text2:#5f5f5c;--text3:#8a8a86;
+  --series:#257de0;--band:#9a9a9640;--ref:#191919;
+  --good:#008a17;--good-bg:#e5f4e4;--warn:#a86b00;--warn-bg:#f9eeda;--bad:#c8312f;--bad-bg:#fbebeb;--flat:#5f5f5c;--flat-bg:#f0efec;
+  --mono:ui-monospace,"JetBrains Mono",SFMono-Regular,Menlo,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  color-scheme:dark;
+  --bg:#111111;--surface:#191919;--line:#2d2d2d;--grid:#262626;
+  --text:#efefef;--text2:#a5a5a5;--text3:#7a7a7a;
+  --series:#338ced;--band:#8c8c8c40;--ref:#efefef;
+  --good:#0aac23;--good-bg:#0aac2322;--warn:#d28e05;--warn-bg:#d28e0522;--bad:#eb6263;--bad-bg:#eb626322;--flat:#a5a5a5;--flat-bg:#ffffff10;
+}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 var(--sans);background:var(--bg);color:var(--text)}
+header{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);padding:10px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header h1{font-size:16px;margin:0;font-weight:650}
+.run{display:flex;gap:10px;align-items:center;font:12px var(--mono);color:var(--text2);flex:1;min-width:220px}
+.prog{flex:0 0 140px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--series)}
+main{max-width:1180px;margin:0 auto;padding:18px 20px 60px;display:grid;gap:18px}
+main>*,.cols>*{min-width:0}
+section{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+h2{font-size:16px;margin:0 0 4px;font-weight:650}
+.lead{color:var(--text2);margin:0 0 14px;max-width:80ch}
+h3{font-size:13px;margin:16px 0 6px;font-weight:600}
+.muted{color:var(--text2)}.small{font-size:12px}
+.mono{font-family:var(--mono);font-size:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-left:4px solid var(--flat);border-radius:10px;padding:12px 14px}
+.card.good{border-left-color:var(--good)}.card.warn{border-left-color:var(--warn)}.card.bad{border-left-color:var(--bad)}
+.card .k{font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.04em}
+.card .big{font-size:21px;font-weight:650;margin:2px 0 4px;line-height:1.25}
+.card p{margin:0;font-size:13px;color:var(--text2)}
+.chip{display:inline-flex;gap:4px;align-items:center;font:11.5px var(--mono);padding:1px 7px;border-radius:999px;white-space:nowrap}
+.c-good{color:var(--good);background:var(--good-bg)}.c-warn{color:var(--warn);background:var(--warn-bg)}.c-bad{color:var(--bad);background:var(--bad-bg)}.c-flat{color:var(--flat);background:var(--flat-bg)}
+svg text{font:11.5px var(--sans);fill:var(--text2)}
+svg .lbl{fill:var(--text);font-size:12.5px}
+svg .tag{font:10.5px var(--mono);fill:var(--text3)}
+svg .val{font:12px var(--mono);fill:var(--text)}
+svg .grid{stroke:var(--grid)}
+svg .refl{stroke:var(--ref);stroke-dasharray:3 3;opacity:.55}
+svg .band{fill:var(--band)}
+svg .whisk{stroke:var(--series);stroke-width:2;opacity:.45}
+svg .runpt{fill:var(--series);opacity:.45}
+svg .runx{fill:none;stroke:var(--text3);stroke-width:1.2}
+svg .med{fill:var(--series);stroke:var(--surface);stroke-width:2}
+svg .hit{fill:transparent}
+.chartbox{overflow-x:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--text2);margin:6px 0 8px}
+.legend i{display:inline-block;vertical-align:-1px;margin-right:5px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--text2);font-size:12px}
+td.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+.delta{display:flex;align-items:center;gap:6px;white-space:nowrap;font:12px var(--mono)}
+.dbar{position:relative;width:90px;height:12px;background:linear-gradient(var(--text3),var(--text3)) center/1px 100% no-repeat}
+.dbar .b{position:absolute;top:2px;height:8px;background:var(--series);border-radius:2px}
+.dbar .e{position:absolute;top:0;height:12px;background:var(--band)}
+details>summary{cursor:pointer;font-weight:650;font-size:16px}
+details[open]>summary{margin-bottom:10px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:820px){.cols{grid-template-columns:1fr}main{padding:12px 8px 40px}section{padding:14px 12px}header{padding:8px 10px}}
+.checks label{font:12px var(--mono);white-space:nowrap;margin:0 12px 4px 0;display:inline-block}
+button{font:inherit;padding:5px 12px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer}
+button.primary{background:var(--series);border-color:var(--series);color:#fff}
+input,select,textarea{font:12px var(--mono);padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text)}
+textarea{width:100%;min-height:64px}
+.err{color:var(--bad);font:12px var(--mono)}
+#tip{position:fixed;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:12px/1.45 var(--mono);box-shadow:0 6px 18px rgb(0 0 0/.18);display:none;z-index:10;white-space:pre-wrap;max-width:440px}
+pre{font:11px var(--mono);background:var(--bg);padding:8px;overflow:auto;max-height:240px}
+.empty{color:var(--text3);font-style:italic}
+</style>
+</head>
+<body>
+<header>
+  <h1>Banc Kata · talos-kata</h1>
+  <div class="run"><div class="prog"><i id="progbar" style="width:0"></i></div><span id="status">chargement…</span></div>
+  <button id="cancel" title="Retire les runs en attente, le run en cours finit">Vider la file</button>
+</header>
+<main>
+
+<section>
+  <h2>Ce qu'on retient</h2>
+  <p class="lead">Calculé sur les runs valides. Un chiffre n'est affirmé que si la mesure est assez fiable pour être lue.</p>
+  <div class="cards" id="cards"></div>
+</section>
+
+<section>
+  <h2>Échelle des technos</h2>
+  <p class="lead">Combien de fois plus lent que runc. L'échelle est logarithmique : chaque graduation multiplie par 10. Le gros point est la médiane, les petits points les runs, la bande grise ce qu'annoncent les sources. Survoler une ligne donne les chiffres et la source.</p>
+  <div class="legend"><span><i style="width:11px;height:11px;border-radius:50%;background:var(--series)"></i>médiane mesurée</span><span><i style="width:7px;height:7px;border-radius:50%;background:var(--series);opacity:.45"></i>un run</span><span><i style="width:7px;height:7px;border-radius:50%;border:1.2px solid var(--text3)"></i>run écarté</span><span><i style="width:18px;height:10px;background:var(--band)"></i>attendu d'après les sources</span><span><i style="width:14px;border-top:1.5px dashed var(--ref);opacity:.6"></i>runc</span></div>
+  <div id="ladder"></div>
+</section>
+
+<section>
+  <h2>Micro-configs</h2>
+  <p class="lead">Chaque réglage est comparé à la proposition du lab, <span class="mono">xattr-bp</span>. Barre vers la droite : plus rapide. Un réglage n'est proposé qu'avec au moins 20 % de gain sur le vrai build, des mesures fiables et des plages qui ne se chevauchent pas.</p>
+  <div class="chartbox" id="micro"></div>
+</section>
+
+<section>
+  <h2>Fiabilité des mesures</h2>
+  <p class="lead">Ce qui peut fausser un temps, et ce que le banc en fait. Les runs écartés restent visibles mais ne comptent pas dans les médianes.</p>
+  <div id="checks"></div>
+  <h3>Écart de chaque run à la médiane de son groupe, dans le temps</h3>
+  <p class="muted small" style="margin:0 0 4px">Un groupe est une variante sur une mesure. Des points qui s'écartent tous au même moment signalent une période chargée, pas un effet de la config.</p>
+  <div class="chartbox" id="timeline"></div>
+  <h3>Temps CPU volé par Proxmox pendant chaque run (steal)</h3>
+  <div class="chartbox" id="steal"></div>
+</section>
+
+<section>
+<details>
+  <summary>Toutes les mesures</summary>
+  <p class="lead">Médiane de chaque métrique, en valeur brute. Survoler une case donne min, max et dispersion.</p>
+  <div id="detail"></div>
+</details>
+</section>
+
+<section>
+<details open>
+  <summary>Piloter le banc</summary>
+  <div class="cols">
+    <div>
+      <h3>Lancer des runs</h3>
+      <div class="muted small">Variantes</div><div class="checks" id="runVariants"></div>
+      <div class="muted small">Workloads</div><div class="checks" id="runWorkloads"></div>
+      <label>Répétitions <input id="reps" type="number" min="1" max="20" value="3" style="width:60px"></label>
+      <button class="primary" id="run">Mettre en file</button>
+      <div class="err" id="runErr"></div>
+      <p class="muted small">Un run à la fois. L'ordre des variantes alterne à chaque répétition, pour répartir une dérive de l'hôte sur toutes.</p>
+    </div>
+    <div>
+      <h3>Nouvelle variante</h3>
+      <div style="display:grid;gap:6px">
+        <label>Nom <input id="cvName" placeholder="bp-tp2"></label>
+        <label>Handler <select id="cvHandler"><option>kata-bench-bp</option><option>kata-bench</option></select> <span class="muted small">bp : emptyDir block-plain</span></label>
+        <label>Arguments virtiofsd, un par ligne <textarea id="cvArgs"></textarea></label>
+        <label>Cache virtiofs <select id="cvCache"><option value="">livré (auto)</option><option>auto</option><option>always</option><option>metadata</option><option>never</option></select></label>
+        <label>Autres clés hyperviseur, <span class="mono">clé=valeur</span> <textarea id="cvHyp" placeholder="default_vcpus=2"></textarea></label>
+        <label>Note <input id="cvNote" style="width:100%"></label>
+        <div><button id="cvSave">Enregistrer</button> <span class="err" id="cvErr"></span></div>
+      </div>
+    </div>
+  </div>
+  <h3>Variantes</h3>
+  <div class="chartbox"><table id="variants"></table></div>
+</details>
+</section>
+
+<section>
+<details>
+  <summary>Journal des runs</summary>
+  <div class="chartbox" id="runs"></div>
+</details>
+</section>
+</main>
+<div id="tip"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(x,d=1)=>Number(x).toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const median=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n?(n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2):NaN};
+const lowerBetter=m=>m.endsWith('_s');
+const unit=m=>m.endsWith('_iops')?' IOPS':m.endsWith('_mbps')?' Mo/s':' s';
+const fmtv=(x,m)=>m.endsWith('_s')?nf(x,x<10?2:1)+' s':Math.round(x).toLocaleString('fr-FR')+unit(m);
+// r = how many times slower than the reference: above 1 slower, below 1 faster
+function fmtX(r,ref='runc'){
+  if(!isFinite(r))return '–';
+  if(r>=0.95&&r<=1.05)return `≈ ${ref}`;
+  if(r>1)return `${nf(r,r<10?1:0)}× plus lent`;
+  return `${nf(1/r,1/r<10?1:0)}× plus rapide`;
+}
+const fmtMul=v=>'×'+nf(v,v<1?2:v<10?1:0);
+const METRIC_LABEL={
+  scratch_create_s:'Répertoire de travail : écrire 20 000 petits fichiers',
+  root_create_s:'Racine du conteneur : écrire 20 000 petits fichiers',
+  build_s:'Build BuildKit rootless réel',
+  pod_start_s:'Démarrage du pod, de la création au conteneur lancé',
+  scratch_read_s:'Répertoire de travail : relire',scratch_delete_s:'Répertoire de travail : supprimer',scratch_stat_s:'Répertoire de travail : stat',
+  root_read_s:'Racine : relire',root_delete_s:'Racine : supprimer',root_stat_s:'Racine : stat',
+  scratch_randrw_iops:'Répertoire de travail : I/O aléatoires 4 Kio',scratch_seqwrite_mbps:'Répertoire de travail : écriture séquentielle',
+  root_randrw_iops:'Racine : I/O aléatoires 4 Kio',root_seqwrite_mbps:'Racine : écriture séquentielle',
+  buildkitd_ready_s:'Démarrage de buildkitd',
+};
+const CLASS_LABEL={runc:'runc, sans VM',virtiofs:'Kata, virtiofs',block:'Kata, block-plain',tmpfs:'tmpfs, en RAM'};
+const LADDER=['scratch_create_s','build_s','root_create_s','pod_start_s'];
+const LADDER_VARIANTS=['runc-tmpfs','shipped','xattr','xattr-bp','kata-tmpfs'];
+const MICRO_METRICS=['build_s','root_create_s','scratch_create_s'];
+const REF_MICRO='xattr-bp';
+const KEY_OF={smallfiles:'scratch_create_s','build-rootless':'build_s',fio:'scratch_randrw_iops'};
+const FLAG_NAME={fail:'échecs',conc:'runs simultanés',steal:'hôte saturé',cold:'image à froid (démarrage seulement)',out:'aberrants'};
+
+let S={variants:[],workloads:[],results:[],queue:[],expectations:[]};
+let M;
+
+// ---------- model: flags, groups, stats ----------
+function metricOf(r,m){return m==='pod_start_s'?(r.pod_start_s||null):r.metrics?.[m]??null}
+function runFlags(r,m){
+  const f=[],q=r.quality;
+  if(!r.ok){f.push({code:'fail',txt:'run en échec',ex:true});return f}
+  if(!q)f.push({code:'notelem',txt:'pas de télémétrie (ancien runner)',ex:false});
+  else{
+    if(q.concurrent>0)f.push({code:'conc',txt:`${q.concurrent} autre(s) pod(s) VM actifs au lancement`,ex:true});
+    if(q.steal_pct>15)f.push({code:'steal',txt:`hôte saturé : steal ${nf(q.steal_pct)} %`,ex:true});
+    else if(q.steal_pct>5)f.push({code:'stealw',txt:`hôte chargé : steal ${nf(q.steal_pct)} %`,ex:false});
+    if(m==='pod_start_s'&&q.cold_image)f.push({code:'cold',txt:`image téléchargée pendant le démarrage (${nf(q.pull_s)} s)`,ex:true});
+  }
+  return f;
+}
+function buildModel(){
+  const vmap=Object.fromEntries(S.variants.map(v=>[v.name,v]));
+  const groups={};
+  for(const r of S.results){
+    for(const m of new Set([...Object.keys(r.metrics||{}),'pod_start_s'])){
+      const x=metricOf(r,m);
+      if(x==null&&r.ok)continue;
+      const k=r.variant.name+'|'+m;
+      (groups[k]??={v:r.variant.name,m,runs:[]}).runs.push({r,x,flags:runFlags(r,m)});
+    }
+  }
+  for(const g of Object.values(groups)){
+    let kept=g.runs.filter(p=>p.x!=null&&!p.flags.some(f=>f.ex));
+    if(kept.length>=4){
+      const med=median(kept.map(p=>p.x)),mad=median(kept.map(p=>Math.abs(p.x-med)))*1.4826;
+      for(const p of kept)if(mad>0&&Math.abs(p.x-med)>3*mad)p.flags.push({code:'out',txt:`valeur aberrante : ${fmtv(p.x,g.m)} contre ${fmtv(med,g.m)} de médiane`,ex:true});
+      kept=kept.filter(p=>!p.flags.some(f=>f.ex));
+    }
+    const xs=kept.map(p=>p.x);
+    g.n=xs.length;g.total=g.runs.length;
+    if(g.n){
+      g.med=median(xs);g.min=Math.min(...xs);g.max=Math.max(...xs);
+      const mean=xs.reduce((a,b)=>a+b,0)/g.n;
+      g.cv=g.n>1?Math.sqrt(xs.reduce((a,b)=>a+(b-mean)**2,0)/(g.n-1))/mean:0;
+    }
+    g.rel=!g.n?'none':g.n<3?'few':g.m==='pod_start_s'&&g.med<3?'coarse':g.cv<=0.10?'ok':g.cv<=0.25?'mid':'noisy';
+  }
+  M={vmap,groups,g:(v,m)=>groups[v+'|'+m]};
+}
+const REL={ok:['c-good','✓ fiable'],mid:['c-warn','~ à confirmer'],noisy:['c-bad','✗ bruité'],few:['c-warn','~ moins de 3 runs'],coarse:['c-warn','~ précision 1 s'],none:['c-flat','pas de mesure']};
+const relChip=g=>{const [c,t]=REL[g?.rel||'none'];const tip=g?.n?`${g.n} runs valides sur ${g.total}\ndispersion (coefficient de variation) ${nf(g.cv*100)} %`:'';return `<span class="chip ${c}" data-tip="${esc(tip)}">${t}</span>`};
+function ratio(v,ref,m){
+  const a=M.g(v,m),b=M.g(ref,m);if(!a?.n||!b?.n)return null;
+  const lb=lowerBetter(m);
+  return {r:lb?a.med/b.med:b.med/a.med,lo:lb?a.min/b.max:b.min/a.max,hi:lb?a.max/b.min:b.max/a.min,a,b,
+    get sep(){return this.hi<1||this.lo>1}};
+}
+function expectation(v,m,vs){
+  const vv=M.vmap[v];if(!vv)return null;
+  return S.expectations.find(e=>e.metric===m&&e.vs===vs&&e.variant===v)
+    ||S.expectations.find(e=>e.metric===m&&e.vs===vs&&!e.variant&&e.class===vv.class&&!(vs===REF_MICRO&&v===REF_MICRO));
+}
+
+// ---------- key findings ----------
+function cards(){
+  const out=[];
+  const r1=ratio('shipped','runc','scratch_create_s')||ratio('xattr','runc','scratch_create_s'),r2=ratio('xattr-bp','runc','scratch_create_s');
+  if(r1||r2){
+    out.push({tone:r2?(r2.r<2.5?'good':'warn'):'warn',k:'Répertoire de travail',big:r2?`block-plain : ${fmtX(r2.r)}`:'block-plain : pas mesuré',
+      p:(r1?`Kata livré, sur virtiofs : ${fmtX(r1.r)} que runc. `:'')+(r1&&r2?`block-plain divise ce temps par ${nf(r1.r/r2.r)}. `:'')+(r2&&r2.a.rel!=='ok'?'Mesure à confirmer.':'')});
+  }else out.push({tone:'flat',k:'Répertoire de travail',big:'En attente',p:'Lancer smallfiles avec runc, shipped et xattr-bp.'});
+  const b=ratio('xattr-bp','runc','build_s'),bx=M.g('xattr-bp','build_s'),br=M.g('runc','build_s');
+  if(bx?.n)out.push({tone:b?(b.r<=1.6?'good':'warn'):'flat',k:'Build réel',big:b?`${fmtX(b.r)} que runc`:`${fmtv(bx.med,'build_s')} en block-plain`,
+      p:`block-plain ${fmtv(bx.med,'build_s')}`+(br?.n?`, runc ${fmtv(br.med,'build_s')}`:', runc pas encore mesuré')+'. Sur nfra, le contournement loop coûtait ×1,5.'});
+  else out.push({tone:'flat',k:'Build réel',big:'En attente',p:'Lancer build-rootless avec runc et xattr-bp.'});
+  const mv=microRows(),prop=mv.filter(x=>x.verdict.code==='prop'),none=mv.filter(x=>x.verdict.code==='none'),tbd=mv.filter(x=>x.verdict.code==='tbd'),worse=mv.filter(x=>x.verdict.code==='worse');
+  out.push({tone:prop.length?'good':'flat',k:'Micro-configs',
+    big:!mv.length?'En attente':prop.length?`${prop.length} à proposer`:tbd.length?'Rien de prouvé pour l\'instant':'Aucune ne vaut le coup',
+    p:mv.length?`Sur ${mv.length} testées : ${none.length} sans effet, ${worse.length} pires, ${tbd.length} à confirmer, ${prop.length} à proposer.`+(prop.length?' À proposer : '+prop.map(x=>x.v).join(', ')+'.':' Les valeurs livrées restent.'):'Lancer les variantes bp-* sur build-rootless.'});
+  const all=S.results.length,ex={},runsEx=new Set();
+  for(const g of Object.values(M.groups))for(const p of g.runs)for(const f of p.flags)if(f.ex&&f.code!=='cold'){(ex[f.code]??=new Set()).add(p.r);runsEx.add(p.r)}
+  const steals=S.results.filter(r=>r.quality).map(r=>r.quality.steal_pct);
+  const ctl=ratio('shipped-via-bench','shipped','scratch_create_s'),ctlOk=!ctl||(ctl.r>0.9&&ctl.r<1.1);
+  out.push({tone:!ctlOk?'bad':runsEx.size>all*0.2?'warn':'good',k:'Fiabilité',big:`${all-runsEx.size} runs utilisables sur ${all}`,
+    p:(Object.keys(ex).length?'Écartés : '+Object.entries(ex).map(([c,s])=>`${s.size} ${FLAG_NAME[c]}`).join(', ')+'. ':'Aucun run écarté. ')+
+      (steals.length?`Steal médian ${nf(median(steals))} %. `:'')+(ctl?(ctlOk?'Le banc ne fausse pas les mesures.':'Alerte : shipped et shipped-via-bench diffèrent, le banc fausse les mesures.'):'')});
+  $('#cards').innerHTML=out.map(c=>`<div class="card ${c.tone}"><div class="k">${esc(c.k)}</div><div class="big">${esc(c.big)}</div><p>${esc(c.p)}</p></div>`).join('');
+}
+
+// ---------- technology ladder ----------
+function ladder(){
+  const box=$('#ladder'),W=Math.max(680,box.clientWidth||900);
+  const L=170,R=250,PW=W-L-R,lo=Math.log10(0.03),hi=Math.log10(100);
+  const x=v=>L+(Math.log10(Math.min(100,Math.max(0.03,v)))-lo)/(hi-lo)*PW;
+  let html='';
+  for(const m of LADDER){
+    const rows=LADDER_VARIANTS.filter(v=>M.vmap[v]),ref=M.g('runc',m),H=36*rows.length+50;
+    let s=`<svg width="${W}" height="${H}" role="img" aria-label="${esc(METRIC_LABEL[m])}" style="display:block;margin-bottom:10px">`;
+    s+=`<text class="lbl" x="0" y="13" style="font-weight:600">${esc(METRIC_LABEL[m])}</text>`;
+    s+=`<text x="${W}" y="13" text-anchor="end">${ref?.n?'runc = '+fmtv(ref.med,m)+' ('+ref.n+' runs)':'runc pas encore mesuré'}</text>`;
+    for(const t of [0.1,1,10,100]){s+=`<line class="grid" x1="${x(t)}" x2="${x(t)}" y1="24" y2="${H-22}"/><text x="${x(t)}" y="${H-6}" text-anchor="middle">${t===1?'×1 runc':fmtMul(t)}</text>`}
+    s+=`<line class="refl" x1="${x(1)}" x2="${x(1)}" y1="24" y2="${H-22}"/>`;
+    rows.forEach((v,i)=>{
+      const y=42+i*36,vv=M.vmap[v],e=expectation(v,m,'runc'),rr=ratio(v,'runc',m),g=M.g(v,m);
+      s+=`<text class="lbl" x="0" y="${y+1}">${esc(v)}</text><text class="tag" x="0" y="${y+14}">${esc(CLASS_LABEL[vv.class]||'')}</text>`;
+      if(e)s+=`<rect class="band" x="${x(e.low)}" y="${y-8}" width="${Math.max(3,x(e.high)-x(e.low))}" height="16" rx="3"/>`;
+      let right,tip='';
+      if(rr){
+        for(const p of g.runs){if(p.x==null)continue;const rx=lowerBetter(m)?p.x/ref.med:ref.med/p.x;
+          s+=`<circle class="${p.flags.some(f=>f.ex)?'runx':'runpt'}" cx="${x(rx)}" cy="${y}" r="3.5"/>`}
+        s+=`<line class="whisk" x1="${x(rr.lo)}" x2="${x(rr.hi)}" y1="${y}" y2="${y}"/><circle class="med" cx="${x(rr.r)}" cy="${y}" r="6.5"/>`;
+        const inBand=e?(rr.r>=e.low&&rr.r<=e.high):null;
+        right=`<tspan class="val">${esc(fmtX(rr.r))}</tspan>`+(e?`<tspan x="${L+PW+14}" dy="15" style="fill:${inBand?'var(--good)':'var(--warn)'};font-size:11px">${inBand?'✓ conforme aux sources':'⚠ hors de l\'attendu'}</tspan>`:'');
+        tip=`${v} · ${CLASS_LABEL[vv.class]||''}\n${METRIC_LABEL[m]}\nmédiane ${fmtv(g.med,m)}, runc ${fmtv(ref.med,m)}\n→ ${fmtX(rr.r)} (plage ${fmtMul(rr.lo)} à ${fmtMul(rr.hi)})\n${g.n} runs valides sur ${g.total}, dispersion ${nf(g.cv*100)} %`;
+      }else right=`<tspan class="tag">${!g?.n?'pas encore mesuré':'runc pas encore mesuré'}</tspan>`;
+      if(e)tip+=(tip?'\n\n':'')+`attendu ${fmtMul(e.low)} à ${fmtMul(e.high)}, source : ${e.source}\n${e.note}`;
+      s+=`<text x="${L+PW+14}" y="${y+1}">${right}</text>`;
+      if(tip)s+=`<rect class="hit" x="0" y="${y-16}" width="${W}" height="34" data-tip="${esc(tip)}"/>`;
+    });
+    html+=s+'</svg>';
+  }
+  box.innerHTML=`<div class="chartbox">${html}</div>`;
+}
+
+// ---------- micro-configs ----------
+function microRows(){
+  return S.variants.filter(v=>v.class==='block'&&v.name!==REF_MICRO&&MICRO_METRICS.some(m=>M.g(v.name,m))).map(v=>{
+    const cols=MICRO_METRICS.map(m=>({m,rr:ratio(v.name,REF_MICRO,m),e:expectation(v.name,m,REF_MICRO),g:M.g(v.name,m)}));
+    const b=cols[0],neg=cols[2];
+    const relOk=x=>x&&['ok','mid'].includes(x.a.rel)&&['ok','mid'].includes(x.b.rel);
+    const negFail=!!(neg.rr&&neg.e?.source==='contrôle négatif'&&relOk(neg.rr)&&neg.rr.sep&&(neg.rr.r<0.9||neg.rr.r>1.1));
+    let verdict;
+    if(!b.rr)verdict={code:'tbd',c:'c-flat',t:'? build pas encore mesuré'};
+    else{
+      const gain=1/b.rr.r-1;
+      if(!relOk(b.rr))verdict={code:'tbd',c:'c-warn',t:'? mesures trop dispersées'};
+      else if(gain>=0.2&&b.rr.sep)verdict={code:'prop',c:'c-good',t:`✓ à proposer, +${nf(gain*100,0)} %`};
+      else if(gain<=-0.2&&b.rr.sep)verdict={code:'worse',c:'c-bad',t:'✗ pire, à éviter'};
+      else if(Math.abs(gain)<0.1)verdict={code:'none',c:'c-flat',t:'= sans effet, garder le défaut'};
+      else verdict={code:'tbd',c:'c-warn',t:'? effet faible, à confirmer'};
+    }
+    return {v:v.name,note:v.note,cols,verdict,negFail};
+  });
+}
+function micro(){
+  const rows=microRows();
+  if(!rows.length){$('#micro').innerHTML='<p class="empty">Pas encore de mesure des variantes bp-*.</p>';return}
+  const pos=v=>Math.max(0,Math.min(90,45+v*90));
+  const cell=c=>{
+    if(!c.rr)return `<td class="muted small">${c.g?.total?`${REF_MICRO} pas mesuré`:'–'}</td>`;
+    const gain=1/c.rr.r-1;
+    const e=c.e?`<span class="e" style="left:${pos(1/c.e.high-1)}px;width:${Math.max(2,pos(1/c.e.low-1)-pos(1/c.e.high-1))}px"></span>`:'';
+    const bar=`<span class="b" style="left:${Math.min(45,pos(gain))}px;width:${Math.max(2,Math.abs(pos(gain)-45))}px"></span>`;
+    const tip=`${METRIC_LABEL[c.m]}\n${fmtv(c.rr.a.med,c.m)} contre ${fmtv(c.rr.b.med,c.m)} pour ${REF_MICRO}\n${gain>=0?'+':''}${nf(gain*100,0)} %, positif = plus rapide\nplages ${c.rr.sep?'séparées : différence réelle':'qui se chevauchent : différence non prouvée'}`+(c.e?`\n\nattendu : ${c.e.note}`:'');
+    return `<td data-tip="${esc(tip)}"><div class="delta"><span class="dbar">${e}${bar}</span>${gain>=0?'+':''}${nf(gain*100,0)} %</div><div style="margin-top:4px">${relChip(c.g)}</div></td>`;
+  };
+  $('#micro').innerHTML=`<table><tr><th>Réglage</th><th>Build réel</th><th>Racine du conteneur<br><span class="muted">sur virtiofs</span></th><th>Répertoire de travail<br><span class="muted">contrôle négatif</span></th><th>Verdict</th></tr>`+
+    rows.map(r=>`<tr><td><span class="mono" style="font-weight:600">${esc(r.v)}</span><div class="muted small">${esc(r.note)}</div></td>${r.cols.map(cell).join('')}<td><span class="chip ${r.verdict.c}">${esc(r.verdict.t)}</span>${r.negFail?'<div class="small" style="color:var(--warn);margin-top:4px">⚠ bouge le contrôle négatif : bruit probable</div>':''}</td></tr>`).join('')+'</table>'+
+    `<p class="muted small">Dans chaque barre : trait central = aucun effet, bande grise = effet attendu, échelle ±50 %. Le contrôle négatif mesure un endroit que ces réglages ne touchent pas : s'il bouge, l'écart vient du bruit.</p>`;
+}
+
+// ---------- reliability ----------
+function checks(){
+  const res=S.results,rows=[];
+  const cnt=code=>{const s=new Set();for(const g of Object.values(M.groups))for(const p of g.runs)if(p.flags.some(f=>f.code===code))s.add(p.r);return s.size};
+  const st=c=>c?['c-warn',`${c} run(s)`]:['c-good','aucun'];
+  const add=(name,rule,effect,state)=>rows.push({name,rule,effect,state});
+  add('Runs en échec','Le job finit en erreur ou dépasse le délai.','Écarté, détail dans le journal des runs.',st(cnt('fail')));
+  add('Runs simultanés','Un autre pod VM tourne au lancement. Le banc n\'en lance qu\'un à la fois.','Écarté.',st(cnt('conc')));
+  add('Hôte saturé','Part du CPU de la VM Talos prise par Proxmox pour d\'autres VM (steal) pendant le run.','Écarté au-delà de 15 %, signalé entre 5 et 15 %.',st(cnt('steal')+cnt('stealw')));
+  add('Démarrage à froid','L\'image est téléchargée pendant le démarrage du pod.','Écarté du temps de démarrage seulement : les autres mesures commencent après.',st(cnt('cold')));
+  add('Valeurs aberrantes','Plus de 3 écarts robustes (MAD) de la médiane du groupe, à partir de 4 runs.','Écarté.',st(cnt('out')));
+  const disp=Object.values(M.groups).filter(g=>g.rel==='noisy').length;
+  add('Groupes dispersés','Coefficient de variation au-dessus de 25 % sur les runs gardés.','Pas de verdict avant de nouvelles mesures.',disp?['c-warn',`${disp} groupe(s)`]:['c-good','aucun']);
+  const ctl=ratio('shipped-via-bench','shipped','scratch_create_s');
+  add('Le banc ne fausse pas','shipped-via-bench, passé par les annotations, doit égaler shipped à ±10 %.','Sinon tous les écarts entre variantes sont suspects.',
+    ctl?(ctl.r>0.9&&ctl.r<1.1?['c-good',`✓ écart ${nf((ctl.r-1)*100)} %`]:['c-bad',`✗ écart ${nf((ctl.r-1)*100)} %`]):['c-flat','pas mesuré']);
+  const negs=microRows().filter(r=>r.negFail);
+  add('Contrôle négatif','Les réglages virtiofs ne doivent pas bouger le répertoire de travail en block-plain.','Un réglage qui le bouge révèle du bruit.',negs.length?['c-warn',negs.map(r=>r.v).join(', ')]:['c-good','tenu']);
+  add('Réseau','build-rootless télécharge ses images de base à chaque run.','Regarder la dispersion du build. Un cache de registre local la réduirait.',['c-flat','non corrigé']);
+  add('Virtualisation imbriquée','Kata tourne dans une VM Proxmox : chaque sortie de VM coûte plus qu\'en bare metal, ce qui désavantage virtiofs.','Comparer des rapports dans un même lot. Confirmer un gagnant sur nfra.',['c-flat','limite connue']);
+  add('Précision du démarrage','Kubernetes date les événements à la seconde près.','Un démarrage de 2 s est connu à ±1 s : rapports indicatifs.',['c-flat','limite connue']);
+  const tel=res.filter(r=>r.quality).length;
+  if(tel<res.length)add('Télémétrie','Runs lancés par une ancienne version du banc, sans steal ni concurrence.','Gardés, mais non vérifiables.',['c-warn',`${res.length-tel} run(s)`]);
+  $('#checks').innerHTML='<div class="chartbox"><table><tr><th>Contrôle</th><th>Règle</th><th>État</th><th>Ce qu\'on en fait</th></tr>'+rows.map(r=>`<tr><td style="font-weight:600;white-space:nowrap">${esc(r.name)}</td><td class="muted">${esc(r.rule)}</td><td><span class="chip ${r.state[0]}">${esc(r.state[1])}</span></td><td class="muted">${esc(r.effect)}</td></tr>`).join('')+'</table></div>';
+}
+function timeline(){
+  const pts=[];
+  for(const r of S.results){
+    const m=KEY_OF[r.workload]||Object.keys(r.metrics||{})[0],t=new Date(r.started).getTime();
+    const g=m&&M.g(r.variant.name,m),p=g?.runs.find(p=>p.r===r);
+    if(!r.ok||!p||p.x==null){pts.push({t,dev:null,r,ex:true,flags:p?.flags||runFlags(r,m)});continue}
+    pts.push({t,dev:g.med?(p.x-g.med)/g.med:0,r,m,ex:p.flags.some(f=>f.ex),flags:p.flags,x:p.x});
+  }
+  const box=$('#timeline'),sbox=$('#steal');
+  if(!pts.length){box.innerHTML=sbox.innerHTML='<p class="empty">Pas encore de run.</p>';return}
+  const W=Math.max(680,box.clientWidth||900),L=52,R=14,PW=W-L-R,H=210,top=12,PH=H-44;
+  const t0=Math.min(...pts.map(p=>p.t)),t1=Math.max(...pts.map(p=>p.t)),X=t=>L+(t1===t0?PW/2:(t-t0)/(t1-t0)*PW);
+  const D=0.6,Y=d=>top+(1-(Math.max(-D,Math.min(D,d))+D)/(2*D))*PH;
+  const fmtT=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  let s=`<svg width="${W}" height="${H}" role="img" aria-label="Écart de chaque run à la médiane de son groupe">`;
+  for(const d of [-0.5,-0.25,0,0.25,0.5])s+=`<line class="${d===0?'refl':'grid'}" x1="${L}" x2="${W-R}" y1="${Y(d)}" y2="${Y(d)}"/><text x="${L-6}" y="${Y(d)+4}" text-anchor="end">${d>0?'+':''}${d*100} %</text>`;
+  for(const f of [0,0.25,0.5,0.75,1])s+=`<text x="${X(t0+(t1-t0)*f)}" y="${H-10}" text-anchor="middle">${fmtT(t0+(t1-t0)*f)}</text>`;
+  s+=`<text x="${W-R}" y="${Y(D)-2}" text-anchor="end" class="tag">en haut : échecs</text>`;
+  for(const p of pts){
+    const y=p.dev==null?Y(D):Y(p.dev),q=p.r.quality;
+    const tip=`${fmtT(p.t)} · ${p.r.variant.name} / ${p.r.workload} #${p.r.rep}\n`+(p.dev!=null?`${p.m} ${fmtv(p.x,p.m)}, ${p.dev>=0?'+':''}${nf(p.dev*100)} % de la médiane\n`:'')+(q?`steal ${nf(q.steal_pct)} %, iowait ${nf(q.iowait_pct)} %, charge ${nf(q.load1,2)}\n`:'')+(p.flags.length?p.flags.map(f=>(f.ex?'écarté : ':'signalé : ')+f.txt).join('\n'):'aucun signal');
+    s+=`<circle class="${p.ex?'runx':'runpt'}" style="${p.ex?'':'opacity:.8'}" cx="${X(p.t)}" cy="${y}" r="4.5"/><circle class="hit" cx="${X(p.t)}" cy="${y}" r="9" data-tip="${esc(tip)}"/>`;
+  }
+  box.innerHTML=s+'</svg>';
+  const qs=pts.filter(p=>p.r.quality);
+  if(!qs.length){sbox.innerHTML='<p class="empty">Pas de télémétrie sur ces runs.</p>';return}
+  const H2=120,P2=74,ms=Math.max(20,...qs.map(p=>p.r.quality.steal_pct)),Y2=v=>12+(1-v/ms)*P2;
+  let s2=`<svg width="${W}" height="${H2}" role="img" aria-label="Steal CPU par run">`;
+  s2+=`<line class="refl" x1="${L}" x2="${W-R}" y1="${Y2(0)}" y2="${Y2(0)}"/><text x="${L-6}" y="${Y2(0)+4}" text-anchor="end">0 %</text>`;
+  s2+=`<line x1="${L}" x2="${W-R}" y1="${Y2(5)}" y2="${Y2(5)}" style="stroke:var(--warn);stroke-dasharray:4 3"/><text x="${L-6}" y="${Y2(5)+4}" text-anchor="end">5 %</text>`;
+  s2+=`<line x1="${L}" x2="${W-R}" y1="${Y2(15)}" y2="${Y2(15)}" style="stroke:var(--bad);stroke-dasharray:4 3"/><text x="${L-6}" y="${Y2(15)+4}" text-anchor="end">15 %</text>`;
+  s2+=`<text x="${W-R}" y="${Y2(15)-4}" text-anchor="end" style="fill:var(--bad)">au-dessus : run écarté</text><text x="${W-R}" y="${Y2(5)-4}" text-anchor="end" style="fill:var(--warn)">au-dessus : signalé</text>`;
+  for(const p of qs){const q=p.r.quality,x=X(p.t),y=Y2(Math.min(ms,q.steal_pct));
+    s2+=`<line x1="${x}" x2="${x}" y1="${Y2(0)}" y2="${Math.min(y,Y2(0)-2)}" style="stroke:var(--series);stroke-width:3;stroke-linecap:round;opacity:.75"/><rect class="hit" x="${x-6}" y="${Y2(ms)}" width="12" height="${P2}" data-tip="${esc(`${fmtT(p.t)} · ${p.r.variant.name} / ${p.r.workload} #${p.r.rep}\nsteal ${nf(q.steal_pct)} %, CPU occupé ${nf(q.busy_pct)} %, iowait ${nf(q.iowait_pct)} %`)}"/>`}
+  sbox.innerHTML=s2+'</svg>';
+}
+
+// ---------- raw values and log ----------
+function detail(){
+  const wls=[...new Set(S.results.map(r=>r.workload))];let h='';
+  for(const w of wls){
+    const ms=[...new Set(S.results.filter(r=>r.workload===w).flatMap(r=>Object.keys(r.metrics||{})))].sort();
+    h+=`<h3 style="font-size:14px">${esc(w)}</h3><div class="chartbox"><table><tr><th>Variante</th>${ms.map(m=>`<th>${esc(METRIC_LABEL[m]||m)}<br><span class="muted mono">${lowerBetter(m)?'↓ mieux':'↑ mieux'}</span></th>`).join('')}</tr>`;
+    for(const v of S.variants.map(v=>v.name)){
+      if(!S.results.some(r=>r.workload===w&&r.variant.name===v))continue;
+      h+=`<tr><td class="mono">${esc(v)}</td>`+ms.map(m=>{const g=M.g(v,m);return g?.n?`<td class="num" data-tip="${esc(`min ${fmtv(g.min,m)} · max ${fmtv(g.max,m)}\n${g.n} runs valides sur ${g.total}, dispersion ${nf(g.cv*100)} %`)}">${fmtv(g.med,m)}</td>`:'<td class="num muted">–</td>'}).join('')+'</tr>';
+    }
+    h+='</table></div>';
+  }
+  $('#detail').innerHTML=h||'<p class="empty">Pas encore de mesure.</p>';
+}
+function runsLog(){
+  const rs=[...S.results].reverse().slice(0,300);
+  $('#runs').innerHTML=rs.length?'<table><tr><th>Heure</th><th>Variante</th><th>Workload</th><th>#</th><th>Mesure clé</th><th>Steal</th><th>Pods VM en parallèle</th><th>Image</th><th>Durée totale</th></tr>'+rs.map(r=>{const q=r.quality,m=KEY_OF[r.workload];
+    return `<tr><td class="mono">${esc(new Date(r.started).toLocaleTimeString('fr-FR'))}</td><td class="mono">${esc(r.variant.name)}</td><td class="mono">${esc(r.workload)}</td><td class="num">${r.rep}</td>
+    <td>${r.ok?(m&&r.metrics?.[m]!=null?`<span class="mono">${fmtv(r.metrics[m],m)}</span>`:'ok'):`<details><summary class="err" style="font-size:12px">${esc(r.error)}</summary><pre>${esc(r.log_tail||'')}</pre></details>`}</td>
+    <td class="num">${q?nf(q.steal_pct)+' %':'–'}</td><td class="num">${q?q.concurrent:'–'}</td><td class="mono">${q?(q.cold_image?'téléchargée '+nf(q.pull_s)+' s':'en cache'):'–'}</td><td class="num">${nf(r.wall_s,0)} s</td></tr>`}).join('')+'</table>':'<p class="empty">Pas encore de run.</p>';
+}
+
+// ---------- controls ----------
+function controls(){
+  const keep=sel=>new Set([...document.querySelectorAll(sel+' input:checked')].map(i=>i.value));
+  const kv=keep('#runVariants'),kw=keep('#runWorkloads');
+  $('#runVariants').innerHTML=S.variants.map(v=>`<label data-tip="${esc(v.note)}"><input type="checkbox" value="${esc(v.name)}" ${kv.has(v.name)?'checked':''}> ${esc(v.name)}</label>`).join('');
+  $('#runWorkloads').innerHTML=S.workloads.filter(w=>w.name!=='idle').map(w=>`<label data-tip="${esc(w.note)}"><input type="checkbox" value="${esc(w.name)}" ${kw.has(w.name)?'checked':''}> ${esc(w.name)}</label>`).join('');
+  $('#variants').innerHTML='<tr><th>Nom</th><th>Famille</th><th>Handler</th><th>virtiofsd</th><th>Cache</th><th>Autres</th><th>Note</th></tr>'+
+    S.variants.map(v=>`<tr><td class="mono">${esc(v.name)}${v.custom?' <span class="muted">perso</span>':''}</td><td class="small">${esc(CLASS_LABEL[v.class]||'')}</td><td class="mono">${esc(v.handler||'runc')}</td>
+    <td class="mono" style="white-space:nowrap">${(v.virtiofsd||[]).map(a=>esc(a.length>34?a.slice(0,34)+'…':a)).join('<br>')||'<span class="muted">livré</span>'}</td>
+    <td class="mono">${esc(v.cache||'livré')}</td><td class="mono">${[...Object.entries(v.hypervisor||{}).map(([k,x])=>k+'='+x),v.medium?'emptyDir '+v.medium:''].filter(Boolean).map(esc).join('<br>')}</td><td class="small">${esc(v.note)}</td></tr>`).join('');
+  if(!$('#cvArgs').value){const x=S.variants.find(v=>v.name===REF_MICRO);if(x)$('#cvArgs').value=(x.virtiofsd||[]).join('\n')}
+}
+let batchTotal=0;
+function status(){
+  const c=S.current,n=S.queue.length,active=n+(c?1:0);
+  batchTotal=active?Math.max(batchTotal,active):0;
+  $('#status').textContent=(c?`en cours : ${c.variant} / ${c.workload} #${c.rep}`:'au repos')+(n?` · ${n} en attente`:'')+` · ${S.results.length} runs enregistrés`;
+  $('#progbar').style.width=batchTotal?((batchTotal-active)/batchTotal*100)+'%':'0';
+}
+let sig='';
+async function refresh(){
+  try{
+    S=await (await fetch('/api/state')).json();
+    status();
+    const now=JSON.stringify([S.results.length,S.variants.length]);
+    if(now!==sig){sig=now;buildModel();cards();ladder();micro();checks();timeline();detail();runsLog();controls()}
+  }catch(e){$('#status').textContent='serveur injoignable'}
+}
+async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(await r.text())}
+$('#run').onclick=async()=>{$('#runErr').textContent='';const pick=s=>[...document.querySelectorAll(s+' input:checked')].map(i=>i.value);
+  try{await post('/api/run',{variants:pick('#runVariants'),workloads:pick('#runWorkloads'),reps:+$('#reps').value});refresh()}catch(e){$('#runErr').textContent=e.message}};
+$('#cvSave').onclick=async()=>{$('#cvErr').textContent='';const hyp={};for(const l of $('#cvHyp').value.split('\n')){const [k,...v]=l.split('=');if(k.trim())hyp[k.trim()]=v.join('=').trim()}
+  try{await post('/api/variant',{name:$('#cvName').value.trim(),handler:$('#cvHandler').value,class:$('#cvHandler').value==='kata-bench-bp'?'block':'virtiofs',virtiofsd:$('#cvArgs').value.split('\n').map(s=>s.trim()).filter(Boolean),cache:$('#cvCache').value,hypervisor:hyp,note:$('#cvNote').value});sig='';refresh()}catch(e){$('#cvErr').textContent=e.message}};
+$('#cancel').onclick=async()=>{await post('/api/cancel',{});refresh()};
+document.addEventListener('mousemove',e=>{
+  const t=e.target.closest?.('[data-tip]'),tip=$('#tip');
+  if(!t||!t.dataset.tip){tip.style.display='none';return}
+  tip.textContent=t.dataset.tip;tip.style.display='block';
+  tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';
+  tip.style.top=Math.min(e.clientY+14,innerHeight-tip.offsetHeight-8)+'px';
+});
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(M){ladder();timeline()}},150)});
+refresh();setInterval(refresh,5000);
+</script>
+</body>
+</html>

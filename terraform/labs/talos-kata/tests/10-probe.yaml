@@ -1,0 +1,83 @@
+# One probe per handler: what the container root and an emptyDir really are, whether xattrs
+# cross virtiofs, and how long 20 000 small files take on each.
+#   kubectl apply -f 00-namespace.yaml -f 10-probe.yaml
+#   kubectl -n kata-lab logs probe-kata ; kubectl -n kata-lab logs probe-kata-build
+apiVersion: v1
+kind: Pod
+metadata:
+  name: probe-kata
+  namespace: kata-lab
+spec:
+  runtimeClassName: kata
+  restartPolicy: Never
+  containers:
+    - name: probe
+      image: alpine:3.22.2
+      command: [/bin/sh, /probe/probe.sh]
+      resources:
+        requests: { cpu: "1", memory: 1Gi }
+        limits: { cpu: "2", memory: 1Gi } # Kata sizes the VM from the limits
+      volumeMounts:
+        - { name: probe, mountPath: /probe }
+        - { name: scratch, mountPath: /scratch }
+  volumes:
+    - name: probe
+      configMap:
+        name: probe-script
+    - name: scratch
+      emptyDir:
+        sizeLimit: 12Gi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: probe-kata-build
+  namespace: kata-lab
+spec:
+  runtimeClassName: kata-build
+  restartPolicy: Never
+  containers:
+    - name: probe
+      image: alpine:3.22.2
+      command: [/bin/sh, /probe/probe.sh]
+      resources:
+        requests: { cpu: "1", memory: 1Gi }
+        limits: { cpu: "2", memory: 1Gi } # Kata sizes the VM from the limits
+      volumeMounts:
+        - { name: probe, mountPath: /probe }
+        - { name: scratch, mountPath: /scratch }
+  volumes:
+    - name: probe
+      configMap:
+        name: probe-script
+    - name: scratch
+      emptyDir:
+        sizeLimit: 12Gi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: probe-script
+  namespace: kata-lab
+data:
+  probe.sh: |
+    apk add --no-cache -q libcap attr
+
+    echo "== container root and emptyDir"
+    grep -E ' / | /scratch ' /proc/mounts
+
+    echo "== file capability on the container root (rootless BuildKit needs it on newuidmap)"
+    cp /bin/busybox /tmp/capbin
+    setcap cap_setuid=ep /tmp/capbin && getcap /tmp/capbin || echo "setcap refused"
+
+    echo "== user.* xattr"
+    setfattr -n user.lab -v ok /tmp/capbin && getfattr --only-values -n user.lab /tmp/capbin; echo
+
+    echo "== trusted.* xattr (must be refused when --xattrmap is on)"
+    setfattr -n trusted.lab -v x /tmp/capbin 2>&1 && echo "trusted ACCEPTED" || echo "trusted refused"
+
+    for dir in /tmp /scratch; do
+      echo "== 20000 small files in $dir"
+      mkdir -p "$dir/many"
+      time sh -c "cd $dir/many && i=0; while [ \$i -lt 20000 ]; do echo \$i > f\$i; i=\$((i+1)); done"
+    done
