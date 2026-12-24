@@ -107,6 +107,23 @@ Restoring replaces the live world. Players lose everything since that backup. Te
 The world volume is Longhorn (30 GiB). If it is too small to hold both worlds during step 5, move the old world
 to the NAS first, or delete it after the archive check.
 
+### While the private beta runs
+
+The beta world lives in the `private-beta` folder of the same volume, and its archives in `/backups/private-beta`.
+The previous world is still in `/data/world`: step 5 above would move that one aside. Use this instead of step 5:
+
+```sh
+ARCHIVE=/backups/private-beta/world-20261224-071012.tar.gz   # the one you picked
+kubectl -n $NS exec world-restore -- sh -c "
+  set -e
+  tar -tzf $ARCHIVE | grep -q '^private-beta/world/level.dat$'
+  mv /data/private-beta/world /data/private-beta/world.before-restore-\$(date +%Y%m%d-%H%M%S)
+  tar -xzf $ARCHIVE -C /data
+  ls -la /data/private-beta/world | head"
+```
+
+The archive also puts back the guest list and the bans of that moment.
+
 ## Test the restore
 
 A backup you never restored is a hope, not a backup. Once per quarter, when you start the cluster:
