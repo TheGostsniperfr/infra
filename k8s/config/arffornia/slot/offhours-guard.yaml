@@ -1,4 +1,5 @@
-# Sleeps with prod (spec 016, D6). The env file stays, so the slot comes back at 07:00.
+# No sleep during the private beta (2026-12-25). The private beta plays at night and nothing else needs this slot.
+# The schedule stays with no target, so that a revert brings the 03:00 to 07:00 sleep back.
 apiVersion: guard.3istor.com/v1alpha1
 kind: OffhoursSchedule
 metadata:
@@ -7,6 +8,4 @@ spec:
   sleepAt: "0 3 * * *" # 03:00 Europe/Paris
   wakeAt: "0 7 * * *" # 07:00 Europe/Paris
   timezone: "Europe/Paris"
-  targetRefs:
-    - name: arffornia-slot-minecraft
-    - name: pack-files
+  targetRefs: []
