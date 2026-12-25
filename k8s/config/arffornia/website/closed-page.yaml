@@ -1,0 +1,48 @@
+# What visitors of arffornia.com see while production is off (private beta on staging, 2026-12-25).
+# Envoy limits this body to 4096 bytes and reads a percent sign as a variable: use none.
+# Feature: https://gateway.envoyproxy.io/docs/tasks/traffic/direct-response/
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: HTTPRouteFilter
+metadata:
+  name: closed-page
+spec:
+  directResponse:
+    statusCode: 503
+    contentType: text/html; charset=utf-8
+    body:
+      type: Inline
+      inline: |
+        <!doctype html>
+        <html lang="en">
+        <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Arffornia</title>
+        <style>
+        :root { color-scheme: light dark; --bg: #f4efe6; --ink: #2b2620; --soft: #6b6155; --line: #d8cebf; }
+        @media (prefers-color-scheme: dark) { :root { --bg: #1b1916; --ink: #efe8dc; --soft: #a99f90; --line: #3a352e; } }
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--ink); font: 18px/1.6 system-ui, sans-serif; }
+        main { max-width: 34rem; padding: 2rem; }
+        h1 { font-size: 2.2rem; line-height: 1.2; margin: 0 0 2rem; }
+        h2 { font-size: 1.2rem; margin: 0 0 .4rem; }
+        p { margin: 0 0 .8rem; color: var(--soft); }
+        section + section { border-top: 1px solid var(--line); margin-top: 1.6rem; padding-top: 1.6rem; }
+        a { color: inherit; }
+        </style>
+        </head>
+        <body>
+        <main>
+        <h1>Arffornia</h1>
+        <section>
+        <h2>The site and the server are closed for now</h2>
+        <p>We are preparing the next opening with a small private beta. Your account is kept.</p>
+        <p><a href="https://discord.gg/CWH6w67">Follow the news on Discord</a></p>
+        </section>
+        <section lang="fr">
+        <h2>Le site et le serveur sont fermés pour le moment</h2>
+        <p>Nous préparons la prochaine ouverture avec une petite bêta privée. Ton compte est gardé.</p>
+        <p><a href="https://discord.gg/CWH6w67">Suivre les nouvelles sur Discord</a></p>
+        </section>
+        </main>
+        </body>
+        </html>
