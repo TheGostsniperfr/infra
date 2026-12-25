@@ -19,8 +19,10 @@ initContainers:
   - name: config-updater
     image: ghcr.io/arffornia/config-updater:updater-0.0.8@sha256:a6cf42b979a3184e79a1866c3a99b333d46b58338b53a7637b40ee709e6d5a0d
     env:
+      # The small pack, as in the private beta. Provisioning config/packs.json must name demo-launcher
+      # for `staging` and `slot`, so that the beta launcher installs the same one.
       - name: KIND
-        value: server
+        value: demo-server
       - name: BASE_URL
         value: http://pack-files.arffornia-slot.svc.cluster.local/
     envFrom:

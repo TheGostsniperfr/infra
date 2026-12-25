@@ -12,14 +12,14 @@ data:
       "mods": [{ "owner": "Arffornia", "repoName": "Arffornia_Mods" }],
       "files": [
         {
-          "kinds": ["server"],
+          "kinds": ["server", "demo-server"],
           "path": "config/luckperms/luckperms.conf",
           "replace": [
             { "from": "storage-method = \"postgresql\"", "to": "storage-method = \"h2\"" }
           ]
         },
         {
-          "kinds": ["server"],
+          "kinds": ["server", "demo-server"],
           "path": "config/neoforwarding-server.toml",
           "replace": [
             { "from": "enableForwarding = true", "to": "enableForwarding = false" },
@@ -27,7 +27,7 @@ data:
           ]
         },
         {
-          "kinds": ["launcher"],
+          "kinds": ["launcher", "demo-launcher"],
           "path": "config/arffornia-common.toml",
           "replace": [
             { "from": "https://arffornia.com/api", "to": "https://staging.arffornia.com/api" }
