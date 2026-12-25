@@ -1,0 +1,16 @@
+# What the private beta keeps between two starts (docs/runbooks/arffornia-staging-beta.md):
+# volumes, the database credentials of the backup, and its script.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - volumes.yaml
+  - secret.yaml
+
+configMapGenerator:
+  - name: slot-evenings-scripts
+    files:
+      - evening.sh
+    options:
+      # Mounted by another Argo CD app, which cannot follow a hashed name.
+      disableNameSuffixHash: true

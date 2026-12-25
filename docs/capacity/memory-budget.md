@@ -57,6 +57,7 @@ A 7G heap leaves G1 about 3 GiB above that live set for 5 players loading chunks
 |---|---|---|---|---|---|
 | arffornia-server-arcane | 7G (was 12G) | 9.5 GiB | mc-backup 512Mi | 10 GiB | 3.5 |
 | arffornia-slot (on demand) | 6G, starts at 1G | 8.5 GiB | none | 8.5 GiB | 2 |
+| arffornia-slot, private beta | 6G, starts at 1G | 8.5 GiB | evening-backup 256Mi | 8.75 GiB | 3.5 |
 | Velocity (Burstable) | 512M | 512Mi / 1Gi | | 0.5 / 1 GiB | |
 
 nexus is off (`k8s/apps/arffornia/server/kustomization.yaml`). A required pod anti-affinity on the
