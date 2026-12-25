@@ -1,8 +1,9 @@
 # Spec 016 (Arffornia/docs, "Testable build"): the test slot and the website playtest slots.
 # - arffornia-slot, arffornia-previews: the fixed parts (namespaces, quotas, secrets, the test
 #   slot's LoadBalancer and route), project default, like every infra app;
-# - playtest-pack, playtest-website: ApplicationSets over Arffornia/Arffornia_Playtest `envs/`
-#   (one file per slot), in the restricted project `playtest`.
+# - playtest-website: an ApplicationSet over Arffornia/Arffornia_Playtest `envs/` (one file per slot),
+#   in the restricted project `playtest`;
+# - staging-beta: the private beta server, which holds the test slot, in the project `playtest-pack`.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
@@ -12,5 +13,5 @@ resources:
   - appproject.yaml
   - arffornia-slot.yaml
   - arffornia-previews.yaml
-  - applicationset-pack.yaml
+  - staging-beta.yaml
   - applicationset-website.yaml

@@ -92,3 +92,5 @@ Keycloak and Cloudflare. Read this before changing anything here.
   night (`k8s/config/longhorn/recurring-job-garage.yaml`, group `garage`).
 - The Keycloak database (plain Deployment) is dumped nightly to `keycloak-backups` and
   snapshotted by Longhorn (group `keycloak-db`). Restore: `k8s/config/keycloak/README.md`.
+- The private beta runs on the test server (2026-12-25). Its world is saved nightly to the NAS with the
+  staging database: `docs/runbooks/arffornia-staging-beta.md`.

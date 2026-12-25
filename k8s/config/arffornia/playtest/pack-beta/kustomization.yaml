@@ -1,0 +1,16 @@
+# The private beta (owner decision, 2026-12-25): the workload of the test slot (../pack) with the small
+# pack, a world that is kept and a nightly backup of the world and the staging database.
+# Volumes, credentials and backup script: ../../slot/evenings.
+# Runbook: docs/runbooks/arffornia-staging-beta.md
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: arffornia-slot
+
+resources:
+  - ../pack
+
+patches:
+  - path: server.yaml
+  - path: config.yaml
+  - path: profile.yaml

@@ -1,0 +1,41 @@
+# The private beta server on test.arffornia.com:25566, on the staging website.
+# It replaces the ApplicationSet `playtest-pack` while the beta runs: `playtest up` can no longer take or
+# stop the server. The reaper cannot either. Revert the PR that added this file to get the test slot back.
+# Runbook: docs/runbooks/arffornia-staging-beta.md
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: arffornia-staging-beta
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/compare-options: ServerSideDiff=true,IncludeMutationWebhook=true
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: playtest-pack
+  source:
+    repoURL: https://github.com/TheGostsniperfr/infra.git
+    targetRevision: HEAD
+    path: k8s/config/arffornia/playtest/pack-beta
+    kustomize:
+      # A change of either one restarts the server on that version. Keep them equal to the ones of
+      # pack-files in k8s/config/arffornia/staging/kustomization.yaml, which the launchers install.
+      commonAnnotations:
+        playtest.arffornia.com/provisioning-ref: refs/heads/main
+        playtest.arffornia.com/mod-tag: edge
+  destination:
+    name: in-cluster
+    namespace: arffornia-slot
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - RespectIgnoreDifferences=true
+  # The restore steps stop the server by hand, and offhours-guard does at night while its schedule exists.
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas
