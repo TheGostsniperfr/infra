@@ -27,28 +27,13 @@ spec:
     repoURL: https://github.com/TheGostsniperfr/infra.git
     targetRevision: HEAD
     path: k8s/config/arffornia/staging
+    # Frozen during the private beta: a merge to the website's main must not restart it, nor change its
+    # database, in the middle of an evening. These are the images of its commit 8cf1073. Taken by digest,
+    # they replace the tag `main` everywhere, the seed Job included.
+    kustomize:
+      images:
+        - ghcr.io/arffornia/arffornia_website@sha256:0d57f554141ce29c9589ef815c02804d959805f04d1c2250294d4502b4d661f5
+        - ghcr.io/arffornia/nginx_arffornia_website@sha256:0d020a4841e655ae25dafd4e6d6f4865761f3bb1026dc3de7af0bd9454cf4e74
   destination:
     name: in-cluster
     namespace: arffornia-staging
----
-# The `main` tag is mutable: the digest strategy rolls staging out on every new main image.
-# Write-back `argocd` pins the digests in the Application spec, not in Git.
-apiVersion: argocd-image-updater.argoproj.io/v1alpha1
-kind: ImageUpdater
-metadata:
-  name: arffornia-staging
-  namespace: argocd
-spec:
-  applicationRefs:
-    - namePattern: arffornia-staging
-      commonUpdateSettings:
-        updateStrategy: digest
-        platforms:
-          - linux/amd64
-      images:
-        - alias: backend
-          imageName: ghcr.io/arffornia/arffornia_website:main
-        - alias: frontend
-          imageName: ghcr.io/arffornia/nginx_arffornia_website:main
-  writeBackConfig:
-    method: argocd

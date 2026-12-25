@@ -43,7 +43,8 @@ helmCharts:
     valuesFile: values-secure-route.yaml
 
 patches:
-  # pack-files: what the beta launcher's Staging environment gets (main, with the edge mod).
+  # pack-files: what the beta launcher's Staging environment gets. Frozen during the private beta, on the
+  # versions of its server (k8s/apps/arffornia/playtest/staging-beta.yaml).
   - target:
       kind: Deployment
       name: pack-files
@@ -51,8 +52,8 @@ patches:
       - op: add
         path: /spec/template/metadata/annotations
         value:
-          playtest.arffornia.com/provisioning-ref: refs/heads/main
-          playtest.arffornia.com/mod-tag: edge
+          playtest.arffornia.com/provisioning-ref: "0000000000000000000000000000000000000000"
+          playtest.arffornia.com/mod-tag: v0.0.0
   # The chart's helm-test Pod (busybox) is not deployed: Kyverno allows only Arffornia images here.
   - target:
       kind: Pod
