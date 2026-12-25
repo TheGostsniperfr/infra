@@ -149,7 +149,9 @@ minecraftProxy:
   loadBalancerIP:
   # loadBalancerSourceRanges: []
   ## Set the externalTrafficPolicy in the Service to either Cluster or Local
-  # externalTrafficPolicy: Cluster
+  # Local keeps the player's address. With Cluster, players can share a node's address, and
+  # login-ratelimit in velocity.toml (3 s per address) refuses two of them who join together.
+  externalTrafficPolicy: Local
   ## Set the ipFamilyPolicy in the service to SingleStack, PreferDualStack, RequireDualStack
   # ipFamilyPolicy: SingleStack
   externalIPs:
