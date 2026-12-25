@@ -40,7 +40,8 @@ k -n $NS logs $D -c evening-backup --tail=20       # "saved ..." each night, or 
 ## Guests
 
 `console "whitelist add <name>"`, then `console "whitelist list"`. The list is on the kept volume, so once is enough.
-Never write a name in this repository, it is public. Do not use `ban-ip`: the server sees the address of a cluster node, not of the player.
+Never write a name in this repository, it is public. To shut someone out, `whitelist remove <name>`
+then `kick <name>`. Not `ban-ip`: while the service of the server is not `externalTrafficPolicy: Local`, it can ban a cluster node, so everyone.
 
 ## Update on purpose
 
