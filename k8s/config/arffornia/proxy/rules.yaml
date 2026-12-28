@@ -121,7 +121,8 @@ spec:
     - name: arffornia.progression
       rules:
         # The mod keeps a finished objective in the world until the website has saved it. The queue is
-        # empty when all is well. It stays full when the website is down or refused an objective.
+        # empty when all is well. It stays full while the website is down or answers with errors. An
+        # objective the website refuses leaves the queue, so it does not show here.
         - alert: ProgressionNotSaved
           expr: min_over_time(arffornia_progression_outbox_pending{namespace="arffornia-slot"}[10m]) > 0
           for: 5m
@@ -129,4 +130,4 @@ spec:
             severity: warning
           annotations:
             summary: "{{ $value }} finished objectives are not saved on the website"
-            description: "Players see no progress on the site. The server keeps them and tries again if the website is down. If the website answers, it refused them: the log of the game server says why."
+            description: "Players see no progress on the site. The game server keeps them and tries again by itself. Check that the website in arffornia-staging answers, then its logs."

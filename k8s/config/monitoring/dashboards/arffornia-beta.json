@@ -521,7 +521,7 @@
     {
       "type": "stat",
       "title": "Objectives not saved",
-      "description": "Finished objectives the website has not saved yet. Back to 0 within a minute or two.",
+      "description": "Finished objectives the website has not saved yet. Back to 0 within a minute or two. Items delivered to a module are not counted here.",
       "targets": [
         {
           "datasource": {

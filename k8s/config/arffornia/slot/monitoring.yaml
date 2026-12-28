@@ -2,7 +2,7 @@
 # A Service of its own, so that watching the server never restarts it: the ports are open in the game
 # already, and the pod does not have to declare them.
 #   19565  Minecraft Prometheus Exporter: ticks, chunks, entities, JVM
-#   19566  the Arffornia mod: calls to the website, deliveries waiting to be sent
+#   19566  the Arffornia mod: failed calls to the website, objectives not saved there yet
 apiVersion: v1
 kind: Service
 metadata:

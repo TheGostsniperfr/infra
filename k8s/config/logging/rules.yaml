@@ -43,10 +43,11 @@ data:
 
           # The private beta backs up every night at 05:00, played or not. MinecraftBackupFailed needs an
           # error in the logs; this one catches a backup that says nothing. A night can be 25 h long.
-          # "The server logged something today" keeps it quiet once the beta is switched off.
+          # The first line keeps it quiet once the beta is off. A server stopped late in the evening still
+          # raises it the next morning, rightly: what was played since 05:00 is not saved.
           - alert: BetaBackupMissing
             expr: |
-              sum by (namespace) (count_over_time({namespace="arffornia-slot", container="arffornia-slot-minecraft"} [24h])) > 0
+              sum by (namespace) (count_over_time({namespace="arffornia-slot", container="arffornia-slot-minecraft"} [12h])) > 0
               unless on (namespace)
               sum by (namespace) (count_over_time({namespace="arffornia-slot", container="evening-backup"} |= "evening: saved /backups/evenings/" [26h]))
             for: 30m
@@ -54,7 +55,7 @@ data:
               severity: critical
             annotations:
               summary: "The private beta has no backup of last night"
-              description: "World and database. Run `evening list`, then `evening now` (docs/runbooks/arffornia-staging-beta.md), and read the logs of the container evening-backup."
+              description: "World and database. Read the logs of the container evening-backup. `evening now` (docs/runbooks/arffornia-staging-beta.md) makes a safe copy meanwhile; this alert ends with the next nightly backup."
 
           # Every backup logs `save-off`, then the pruning line once it is over. More starts than ends
           # means one hung in between: world saving is still off, a crash loses all play since then.
