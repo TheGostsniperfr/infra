@@ -5,10 +5,13 @@ Scope: the Arcane server (`arffornia-server-arcane`). Nexus has no backup today.
 ## How backups work
 
 - The `mc-backup` sidecar ([itzg/docker-mc-backup](https://github.com/itzg/docker-mc-backup)) runs in the server pod.
-  It waits `initialDelay` (10 min) after the pod starts, then makes a backup every `backupInterval` (24 h)
-  while players are online.
-- The server sleeps from 03:00 to 07:00 (offhours-guard), so in practice there is one backup per day
-  the cluster is up, about 10 minutes after the 07:00 wake-up.
+  It waits `initialDelay` (10 min) after the pod starts and makes a backup, players or not. It then waits for a
+  player, sleeps `backupInterval` (24 h) and makes the next one.
+- The server restarts at 03:00 every night: offhours-guard scales it to 0 until 07:00, but Argo CD (`selfHeal`)
+  scales it back within seconds. So there is one backup per night the cluster is up, at about 03:10, done by 03:22
+  (seen in the logs from 15 to 22 December 2026).
+- **What a crash can lose.** The game saves the world every 5 minutes. A lost or broken world goes back to the last
+  archive: up to 24 hours of play. While the archive is written (about 9 minutes) world saving is off.
 - Each backup is `world-YYYYMMDD-HHMMSS.tar.gz` (the `world` folder only), taken with `save-off` / `save-all flush`
   over RCON, and written to the NAS: `//192.168.1.49/raid5_proxmox/arffornia/backups/arcane`
   (PVC `arffornia-backup-arcane-pvc`, mounted at `/backups`).
@@ -109,15 +112,13 @@ to the NAS first, or delete it after the archive check.
 
 ## Test the restore
 
-A backup you never restored is a hope, not a backup. Once per quarter, when you start the cluster:
-
-- extract the newest archive into a scratch pod (the restore pod above, without the `mv`, into `/tmp`), and
-- start a throwaway server on it, or at least check that `level.dat` and the `region/` folders are there.
-
-The planned preview environments (ADR-0007) can boot a copy of the latest backup and make this automatic.
+A backup you never restored is a hope, not a backup. The [restore drill](arffornia-restore-drill.md) checks the world
+and the database against copies, away from the live server, and keeps the list of drills done.
 
 ## Not covered yet
 
+- **Files outside `world`.** `ops.json` comes from Provisioning; the ban list and the whitelist are only on the server's
+  volume, which has no scheduled Longhorn snapshot or backup.
 - **Off-site copy.** Everything is on the same NAS, on the same site. A NAS failure loses the world and every backup.
 - **Database.** LuckPerms, progression and accounts are in Postgres, backed up by WAL-G to in-cluster Garage S3.
   A world restore does not roll the database back.
