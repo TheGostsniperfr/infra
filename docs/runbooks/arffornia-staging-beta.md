@@ -53,8 +53,14 @@ then `kick <name>`. Not `ban-ip`: while the service of the server is not `extern
 ## Go back to a backup
 
 Everyone loses what they did since the backup, on the server and on the website. The restore covers the **whole** staging database.
+**Tested on staging on 2026-12-28**, on an almost empty world: about 4 minutes from stop to ready.
 
-1. Stop the server and the website. Argo CD ignores the replica count of both. **Not tested.**
+- **Name the backup yourself.** `evening now` saves in `keep/`; the line `Newest evening` of `evening list` only looks at the nightly
+  ones, so it can name an older backup.
+- **A backup older than the website misses database updates.** After step 5, run `php artisan opening:check` in the website's container:
+  `MISSING tables` means that `php artisan migrate --force` is needed.
+
+1. Stop the server and the website. Argo CD ignores the replica count of both. **Tested.**
    ```sh
    k -n arffornia-slot scale deploy/arffornia-slot-minecraft --replicas=0
    k -n arffornia-slot wait --for=delete pod -l app=arffornia-slot-minecraft --timeout=6m
