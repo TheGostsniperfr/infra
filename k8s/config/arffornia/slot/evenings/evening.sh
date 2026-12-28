@@ -1,6 +1,6 @@
 #!/bin/bash
 # World and website database of the private beta, always saved and restored together.
-#   run                     wait for the end of each evening and back up (the sidecar)
+#   run                     wait for the end of each evening, back up and delete old game logs (the sidecar)
 #   now                     back up now, kept until someone deletes it (before an update)
 #   list                    the backups, their version, and whether a night is missing
 #   restore <backup>        put both back; only from the restore pod, server stopped
@@ -14,6 +14,7 @@ DATA="${DATA_DIR:-/data}"
 BACKUPS="${BACKUP_DIR:-/backups}"
 TMP="${TMPDIR:-/tmp}"
 KEEP_EVENINGS="${KEEP_EVENINGS:-30}"
+KEEP_LOG_DAYS="${KEEP_LOG_DAYS:-30}"
 BACKUP_AT="${BACKUP_AT:-0500}"
 COPY_TIMEOUT="${COPY_TIMEOUT:-1800}"
 RETRY_DELAY="${RETRY_DELAY:-10}"
@@ -105,6 +106,15 @@ prune() {
   done
 }
 
+# The game never deletes its logs, and they hold IP addresses and chat. The website's privacy page states how long they stay.
+prune_logs() {
+  local dir
+  for dir in "$DATA/logs" "$DATA/crash-reports"; do
+    [ -d "$dir" ] || continue
+    find "$dir" -type f -mtime "+$((KEEP_LOG_DAYS - 1))" -delete || log "ERROR old logs could not be deleted from $dir"
+  done
+}
+
 last_evening() { ls -1 "$BACKUPS/evenings" 2>/dev/null | sort | tail -n 1; }
 
 # True when an end of evening ($BACKUP_AT) has passed since the last backup, so a night missed
@@ -136,7 +146,7 @@ run() {
   while true; do
     if backup_is_due; then
       wait_for_server
-      if backup "$BACKUPS/evenings"; then prune; else sleep 120 & wait $!; fi
+      if backup "$BACKUPS/evenings"; then prune; prune_logs; else sleep 120 & wait $!; fi
     fi
     sleep 20 & wait $!
   done

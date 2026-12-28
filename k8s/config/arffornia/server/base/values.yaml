@@ -126,6 +126,28 @@ initContainers:
     volumeMounts:
       - name: datadir
         mountPath: /data
+  # The game never deletes its logs, and they hold IP addresses and chat. The website's privacy page states how long they stay.
+  # The server starts again every night (offhours-guard), so this runs once a day.
+  - name: prune-logs
+    image: itzg/minecraft-server:2025.12.1-java21
+    command:
+      - sh
+      - -c
+      - |
+        for dir in /data/logs /data/crash-reports; do
+          [ ! -d "$dir" ] || find "$dir" -type f -mtime +29 -delete || echo "old logs could not be deleted from $dir"
+        done
+    resources:
+      requests: {cpu: 100m, memory: 64Mi}
+      limits: {cpu: 100m, memory: 64Mi}
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: ["ALL"]
+    volumeMounts:
+      - name: datadir
+        mountPath: /data
 
 ## Array of additional sidecards to include in the deployment (supports templating)
 ##
