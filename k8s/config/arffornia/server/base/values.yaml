@@ -126,8 +126,8 @@ initContainers:
     volumeMounts:
       - name: datadir
         mountPath: /data
-  # The game never deletes its logs, and they hold IP addresses and chat. The website's privacy page states how long they stay.
-  # The server starts again every night (offhours-guard), so this runs once a day.
+  # The game never deletes its logs, and they hold IP addresses and chat.
+  # The server starts again every night while it is in use (offhours-guard), so this runs once a day.
   - name: prune-logs
     image: itzg/minecraft-server:2025.12.1-java21
     command:

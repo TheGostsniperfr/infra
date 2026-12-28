@@ -106,7 +106,7 @@ prune() {
   done
 }
 
-# The game never deletes its logs, and they hold IP addresses and chat. The website's privacy page states how long they stay.
+# The game never deletes its logs, and they hold IP addresses and chat.
 prune_logs() {
   local dir
   for dir in "$DATA/logs" "$DATA/crash-reports"; do
@@ -146,7 +146,8 @@ run() {
   while true; do
     if backup_is_due; then
       wait_for_server
-      if backup "$BACKUPS/evenings"; then prune; prune_logs; else sleep 120 & wait $!; fi
+      prune_logs
+      if backup "$BACKUPS/evenings"; then prune; else sleep 120 & wait $!; fi
     fi
     sleep 20 & wait $!
   done
