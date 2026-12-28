@@ -16,7 +16,7 @@ data:
           - alert: MinecraftCrashReport
             expr: |
               sum by (namespace) (
-                count_over_time({namespace=~"arffornia-server-.*", container=~"arffornia-server-.*-minecraft"}
+                count_over_time({namespace=~"arffornia-server-.*|arffornia-slot", container=~"arffornia-(server-.*|slot)-minecraft"}
                   |~ "This crash report has been saved|Exception in server tick loop|Encountered an unexpected exception" [5m])
               ) > 0
             labels:
@@ -40,6 +40,21 @@ data:
             annotations:
               summary: "{{ $labels.namespace }} world backup failed"
               description: "The backup container logged an error in the last hour: the newest archive may be missing or broken."
+
+          # The private beta backs up every night at 05:00, played or not. MinecraftBackupFailed needs an
+          # error in the logs; this one catches a backup that says nothing. A night can be 25 h long.
+          # "The server logged something today" keeps it quiet once the beta is switched off.
+          - alert: BetaBackupMissing
+            expr: |
+              sum by (namespace) (count_over_time({namespace="arffornia-slot", container="arffornia-slot-minecraft"} [24h])) > 0
+              unless on (namespace)
+              sum by (namespace) (count_over_time({namespace="arffornia-slot", container="evening-backup"} |= "evening: saved /backups/evenings/" [26h]))
+            for: 30m
+            labels:
+              severity: critical
+            annotations:
+              summary: "The private beta has no backup of last night"
+              description: "World and database. Run `evening list`, then `evening now` (docs/runbooks/arffornia-staging-beta.md), and read the logs of the container evening-backup."
 
           # Every backup logs `save-off`, then the pruning line once it is over. More starts than ends
           # means one hung in between: world saving is still off, a crash loses all play since then.

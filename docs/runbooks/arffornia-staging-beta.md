@@ -21,7 +21,9 @@ script has its own tests, run by CI: `evening.test.sh`.
 - The sidecar `evening-backup` makes one at **05:00** (Paris). If the server was off then, or the backup failed, it tries again until one succeeds.
 - The archive is written on the world's volume, the server saves again, and only then is it copied to the NAS. A NAS that stops
   answering cannot leave saving off, as it did on production on 2026-12-23.
-- A failed backup raises the alert `MinecraftBackupFailed`. A server that stops answering raises `MinecraftServerUnreachable`.
+- **During an evening, open the Grafana dashboard "Arffornia Beta".** Its first row says whether all is well.
+- A failed backup raises the alert `MinecraftBackupFailed`, a night without one `BetaBackupMissing`. A server that stops answering raises
+  `MinecraftServerUnreachable`. The others: below 10 ticks per second, Java memory full, crash report, progression not saved.
 - Kept: the 30 newest in `evenings/`, by count, never by age. `keep/` is never cleaned.
 - Not in a backup: the website's `sessions` table (everyone logs in again after a restore), the guest list, the bans and the LuckPerms ranks.
 - Argo CD never deletes the two volumes (`Prune=false,Delete=false`).
