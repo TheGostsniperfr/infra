@@ -5,7 +5,7 @@ minecraftServer:
 # Retention is by COUNT, never by age, so starting the cluster after months off deletes nothing.
 #   - daily archives:   the PRUNE_BACKUPS_COUNT newest ones stay in /backups
 #   - monthly archives: the first good archive of each month is copied to /backups/monthly;
-#                       MONTHLY_KEEP of them are kept (0 = forever)
+#                       the MONTHLY_KEEP newest are kept (0 = forever)
 mcbackup:
   enabled: true
 
@@ -24,7 +24,7 @@ mcbackup:
   extraEnv:
     INCLUDES: "world"
     PRUNE_BACKUPS_COUNT: "14"
-    MONTHLY_KEEP: "0"
+    MONTHLY_KEEP: "12"
     VERIFY_BACKUP: "true"
     POST_BACKUP_SCRIPT_FILE: "/backup-scripts/post-backup.sh"
     # The backup runs `sync` after `save-all flush`. It flushes every mount of the node, so one hung
