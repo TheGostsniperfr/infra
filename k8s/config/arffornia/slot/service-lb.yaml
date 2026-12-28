@@ -10,7 +10,8 @@ spec:
   type: LoadBalancer
   # MetalLB answers for the IP itself; no NodePort, which the slot quota (services.nodeports: 0) forbids.
   allocateLoadBalancerNodePorts: false
-  externalTrafficPolicy: Cluster
+  # The server sees the player's address, not a node's: `ban-ip` on a node's would shut everyone out.
+  externalTrafficPolicy: Local
   selector:
     app: arffornia-slot-minecraft
   ports:
