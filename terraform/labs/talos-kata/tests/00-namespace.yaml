@@ -1,0 +1,24 @@
+# The build pods need seccomp Unconfined (rootlesskit), which the Talos default PSA (baseline)
+# refuses. Same exemption as the job namespace of the nfra Kata runners.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kata-lab
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+---
+# Same pattern as the webapp backend: unpack a large Java image, write many files in RUN steps,
+# then COPY --from into a second image, the step that failed with "failed to create hash".
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: build-context
+  namespace: kata-lab
+data:
+  Dockerfile: |
+    FROM maven:3.9.16-eclipse-temurin-17 AS builder
+    WORKDIR /build
+    RUN mvn -B -q dependency:get -Dartifact=io.quarkus:quarkus-rest:3.15.1 \
+     && mkdir -p out && cp -r /root/.m2/repository out/lib
+    FROM registry.access.redhat.com/ubi8/openjdk-17:1.19
+    COPY --from=builder /build/out/lib/ /deployments/lib/

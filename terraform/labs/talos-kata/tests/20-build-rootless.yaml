@@ -1,0 +1,57 @@
+# The target: upstream rootless BuildKit, no privileged container, no loop device.
+# Security context as the build container of the nfra pae-kata runner before nfra/argocd!202.
+#   kubectl apply -f 00-namespace.yaml -f 20-build-rootless.yaml
+#   kubectl -n kata-lab logs -f job/build-rootless
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: build-rootless
+  namespace: kata-lab
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      runtimeClassName: kata-build
+      restartPolicy: Never
+      securityContext:
+        # A block-plain emptyDir is formatted inside the VM, owned by root unless the pod has an fsGroup
+        fsGroup: 1000
+      containers:
+        - name: buildkit
+          image: moby/buildkit:v0.35.1-rootless
+          command: [/bin/sh, -c]
+          args:
+            - |
+              set -e
+              rootlesskit buildkitd --oci-worker-no-process-sandbox --addr unix:///tmp/bk.sock > /tmp/buildkitd.log 2>&1 &
+              until buildctl --addr unix:///tmp/bk.sock debug workers > /dev/null 2>&1; do sleep 1; done
+              echo "== state dir"; grep ' /home/user/.local/share/buildkit ' /proc/mounts || true
+              echo "== worker"; buildctl --addr unix:///tmp/bk.sock debug workers -v | grep -i snapshotter || true
+              start=$(date +%s)
+              buildctl --addr unix:///tmp/bk.sock build \
+                --frontend dockerfile.v0 --local context=/context --local dockerfile=/context \
+                --output type=image,name=lab.local/backend:test,push=false \
+                || { tail -n 30 /tmp/buildkitd.log; exit 1; }
+              echo "== build took $(( $(date +%s) - start )) s"
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            # newuidmap gets cap_setuid from a file capability, which no_new_privs would ignore
+            allowPrivilegeEscalation: true
+            seccompProfile:
+              type: Unconfined
+            appArmorProfile:
+              type: Unconfined
+          resources:
+            requests: { cpu: "1", memory: 3Gi }
+            limits: { cpu: "2", memory: 3Gi } # same as the nfra Kata runner
+          volumeMounts:
+            - { name: context, mountPath: /context }
+            - { name: state, mountPath: /home/user/.local/share/buildkit }
+      volumes:
+        - name: context
+          configMap:
+            name: build-context
+        - name: state
+          emptyDir:
+            sizeLimit: 12Gi

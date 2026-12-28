@@ -1,0 +1,161 @@
+[
+  {
+    "name": "runc",
+    "handler": "",
+    "note": "Sans VM : runc sur le disque du nœud. La référence de tous les multiples.",
+    "class": "runc"
+  },
+  {
+    "name": "runc-tmpfs",
+    "handler": "",
+    "medium": "Memory",
+    "note": "Sans VM, emptyDir en RAM : le plancher.",
+    "class": "tmpfs"
+  },
+  {
+    "name": "shipped",
+    "handler": "kata",
+    "note": "Extension livrée, ce que nfra fait tourner aujourd'hui. N'accepte aucune annotation.",
+    "class": "virtiofs"
+  },
+  {
+    "name": "shipped-via-bench",
+    "handler": "kata-bench",
+    "virtiofsd": [
+      "--thread-pool-size=1",
+      "--announce-submounts"
+    ],
+    "note": "Réglages livrés, passés par le handler du banc. Doit égaler shipped, sinon le banc fausse les mesures.",
+    "class": "virtiofs"
+  },
+  {
+    "name": "xattr",
+    "handler": "kata-bench",
+    "virtiofsd": [
+      "--thread-pool-size=1",
+      "--announce-submounts",
+      "--xattr",
+      "--xattrmap=:ok:all:security.capability:security.capability::ok:all:user.:user.::bad:all:::"
+    ],
+    "note": "xattr à travers virtiofs, emptyDir toujours sur virtiofs.",
+    "class": "virtiofs"
+  },
+  {
+    "name": "xattr-bp",
+    "handler": "kata-bench-bp",
+    "virtiofsd": [
+      "--thread-pool-size=1",
+      "--announce-submounts",
+      "--xattr",
+      "--xattrmap=:ok:all:security.capability:security.capability::ok:all:user.:user.::bad:all:::"
+    ],
+    "note": "La proposition du lab : xattr et emptyDir block-plain. Référence des micro-configs.",
+    "class": "block"
+  },
+  {
+    "name": "kata-tmpfs",
+    "handler": "kata-bench",
+    "virtiofsd": [
+      "--thread-pool-size=1",
+      "--announce-submounts",
+      "--xattr",
+      "--xattrmap=:ok:all:security.capability:security.capability::ok:all:user.:user.::bad:all:::"
+    ],
+    "medium": "Memory",
+    "note": "Kata avec l'emptyDir en RAM dans la VM (tmpfs).",
+    "class": "tmpfs"
+  },
+  {
+    "name": "bp-tp0",
+    "handler": "kata-bench-bp",
+    "virtiofsd": [
+      "--thread-pool-size=0",
+      "--announce-submounts",
+      "--xattr",
+      "--xattrmap=:ok:all:security.capability:security.capability::ok:all:user.:user.::bad:all:::"
+    ],
+    "note": "virtiofsd sans pool de threads : les requêtes sont traitées sur le thread de la file.",
+    "class": "block"
+  },
+  {
+    "name": "bp-tp4",
+    "handler": "kata-bench-bp",
+    "virtiofsd": [
+      "--thread-pool-size=4",
+      "--announce-submounts",
+      "--xattr",
+      "--xattrmap=:ok:all:security.capability:security.capability::ok:all:user.:user.::bad:all:::"
+    ],
+    "note": "virtiofsd avec 4 threads de travail.",
+    "class": "block"
+  },
+  {
+    "name": "bp-cache-always",
+    "handler": "kata-bench-bp",
+    "virtiofsd": [
+      "--thread-pool-size=1",
+      "--announce-submounts",
+      "--xattr",
+      "--xattrmap=:ok:all:security.capability:security.capability::ok:all:user.:user.::bad:all:::"
+    ],
+    "cache": "always",
+    "note": "La VM garde en cache la racine du conteneur sans limite.",
+    "class": "block"
+  },
+  {
+    "name": "bp-cache-never",
+    "handler": "kata-bench-bp",
+    "virtiofsd": [
+      "--thread-pool-size=1",
+      "--announce-submounts",
+      "--xattr",
+      "--xattrmap=:ok:all:security.capability:security.capability::ok:all:user.:user.::bad:all:::"
+    ],
+    "cache": "never",
+    "note": "Chaque accès passe par virtiofsd : le pire cas.",
+    "class": "block"
+  },
+  {
+    "name": "bp-inode-fh",
+    "handler": "kata-bench-bp",
+    "virtiofsd": [
+      "--thread-pool-size=1",
+      "--announce-submounts",
+      "--xattr",
+      "--xattrmap=:ok:all:security.capability:security.capability::ok:all:user.:user.::bad:all:::",
+      "--inode-file-handles=prefer"
+    ],
+    "note": "virtiofsd garde des file handles au lieu d'un fd ouvert par inode.",
+    "class": "block"
+  },
+  {
+    "name": "bp-vcpu2",
+    "handler": "kata-bench-bp",
+    "virtiofsd": [
+      "--thread-pool-size=1",
+      "--announce-submounts",
+      "--xattr",
+      "--xattrmap=:ok:all:security.capability:security.capability::ok:all:user.:user.::bad:all:::"
+    ],
+    "hypervisor": {
+      "default_vcpus": "2"
+    },
+    "note": "Un vCPU de plus en plus de la limite du pod.",
+    "class": "block"
+  },
+  {
+    "name": "bp-blk-direct",
+    "handler": "kata-bench-bp",
+    "virtiofsd": [
+      "--thread-pool-size=1",
+      "--announce-submounts",
+      "--xattr",
+      "--xattrmap=:ok:all:security.capability:security.capability::ok:all:user.:user.::bad:all:::"
+    ],
+    "hypervisor": {
+      "block_device_cache_direct": "true"
+    },
+    "note": "O_DIRECT sur le disque block-plain : contourne le page cache du nœud.",
+    "class": "block"
+  }
+]
