@@ -10,7 +10,7 @@ data:
       "mods": [{ "owner": "Arffornia", "repoName": "Arffornia_Mods" }],
       "files": [
         {
-          "kinds": ["launcher"],
+          "kinds": ["launcher", "demo-launcher"],
           "path": "config/arffornia-common.toml",
           "replace": [
             { "from": "https://arffornia.com/api", "to": "https://staging.arffornia.com/api" }

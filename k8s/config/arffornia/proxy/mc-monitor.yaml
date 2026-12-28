@@ -32,7 +32,7 @@ spec:
           env:
             # Comma-separated, no spaces: entries are not trimmed
             - name: EXPORT_SERVERS
-              value: "arffornia-proxy-velocity-minecraft-proxy.arffornia-proxy-velocity:25565,arffornia-server-arcane-minecraft.arffornia-server-arcane:25565,arffornia-server-nexus-minecraft.arffornia-server-nexus:25565"
+              value: "arffornia-proxy-velocity-minecraft-proxy.arffornia-proxy-velocity:25565,arffornia-server-arcane-minecraft.arffornia-server-arcane:25565,arffornia-server-nexus-minecraft.arffornia-server-nexus:25565,arffornia-slot-minecraft.arffornia-slot:25565"
             - name: TIMEOUT
               value: 10s
           ports:

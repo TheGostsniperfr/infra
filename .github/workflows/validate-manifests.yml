@@ -2,7 +2,7 @@ name: validate-manifests
 
 # Renders every kustomization (with Helm charts inflated, like Argo CD does)
 # and validates the output with kubeconform. Needs no secrets: all charts used
-# here are public.
+# here are public. Also runs the tests of the scripts these manifests mount.
 
 on:
   pull_request:
@@ -28,6 +28,16 @@ env:
   KUBECONFORM_SHA256: "c31518ddd122663b3f3aa874cfe8178cb0988de944f29c74a0b9260920d115d3"
 
 jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Test the backup script of the private beta
+        run: bash k8s/config/arffornia/slot/evenings/evening.test.sh
+
   validate:
     name: validate (${{ matrix.scope }})
     runs-on: ubuntu-latest
