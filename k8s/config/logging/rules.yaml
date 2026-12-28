@@ -40,6 +40,25 @@ data:
               summary: "{{ $labels.namespace }} world backup failed"
               description: "mc-backup or its post-backup check logged an error in the last hour: the newest archive may be missing or broken."
 
+          # Every backup logs `save-off`, then the pruning line once it is over. More starts than ends
+          # means one hung in between: world saving is still off, a crash loses all play since then.
+          - alert: MinecraftBackupHung
+            expr: |
+              (
+                sum by (namespace) (count_over_time({namespace=~"arffornia-server-.*", container=~".*-mc-backup"} |= "rcon-cli save-off" [24h]))
+                > sum by (namespace) (count_over_time({namespace=~"arffornia-server-.*", container=~".*-mc-backup"} |= "Pruning backup files" [24h]))
+              ) or (
+                sum by (namespace) (count_over_time({namespace=~"arffornia-server-.*", container=~".*-mc-backup"} |= "rcon-cli save-off" [24h]))
+                unless on (namespace)
+                sum by (namespace) (count_over_time({namespace=~"arffornia-server-.*", container=~".*-mc-backup"} |= "Pruning backup files" [24h]))
+              )
+            for: 30m
+            labels:
+              severity: critical
+            annotations:
+              summary: "{{ $labels.namespace }} world backup started and never finished"
+              description: "World saving may still be off. Run `save-on` then `save-all` on the server console, then check the mc-backup container and the network mounts of its node."
+
       # sshd lines from the nodes' journal (Alloy, job="node-auth"). The source IP is a label of the
       # alert only, never of the stream: these rules only produce a series on rare events.
       # LogQL IP filters: https://grafana.com/docs/loki/latest/query/ip/

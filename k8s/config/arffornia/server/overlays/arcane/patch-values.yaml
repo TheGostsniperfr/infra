@@ -27,6 +27,10 @@ mcbackup:
     MONTHLY_KEEP: "0"
     VERIFY_BACKUP: "true"
     POST_BACKUP_SCRIPT_FILE: "/backup-scripts/post-backup.sh"
+    # The backup runs `sync` after `save-all flush`. It flushes every mount of the node, so one hung
+    # network share blocks it for good, with world saving still off and the pod impossible to kill
+    # (2026-12-23). tar reads through the same page cache as the server: it needs no sync.
+    ENABLE_SYNC: "false"
 
   persistence:
     backupDir:
