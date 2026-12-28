@@ -48,7 +48,10 @@ spec:
             - name: DIFFICULTY
               value: normal
             - name: MOTD
-              value: "Arffornia: private beta"
+              value: "Arffornia : bêta privée / private beta"
+            # At the default 16 blocks, the trees and crates around the spawn silently refuse every player.
+            - name: SPAWN_PROTECTION
+              value: "8"
           lifecycle:
             preStop:
               exec:
