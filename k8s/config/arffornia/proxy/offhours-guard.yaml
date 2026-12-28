@@ -1,3 +1,4 @@
+# No target while production is off: when awake, offhours-guard scales a Deployment at 0 back to 1.
 apiVersion: guard.3istor.com/v1alpha1
 kind: OffhoursSchedule
 metadata:
@@ -7,5 +8,4 @@ spec:
   sleepAt: "0 3 * * *" # 03:00 Europe/Paris
   wakeAt: "0 7 * * *" # 07:00 Europe/Paris
   timezone: "Europe/Paris"
-  targetRefs:
-    - name: arffornia-proxy-velocity-minecraft-proxy
+  targetRefs: []

@@ -3,9 +3,13 @@ routes:
     hostnames:
       - "arffornia.com"
     rules:
-      - backendRefs:
-          - name: arffornia-website-chart
-            port: 80
+      # Production is off during the private beta: every address answers the page of closed-page.yaml.
+      - filters:
+          - type: ExtensionRef
+            extensionRef:
+              group: gateway.envoyproxy.io
+              kind: HTTPRouteFilter
+              name: closed-page
     auth:
       enabled: false
     ipFilter:

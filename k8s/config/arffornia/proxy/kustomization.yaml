@@ -18,3 +18,14 @@ helmCharts:
     releaseName: arffornia-proxy-velocity
     namespace: arffornia-proxy-velocity
     valuesFile: values.yaml
+
+patches:
+  # Production is off during the private beta, which is played on staging (owner decision, 2026-12-25).
+  # Never remove the app instead: Argo CD would delete its volumes with it.
+  - target:
+      kind: Deployment
+      name: arffornia-proxy-velocity-minecraft-proxy
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 0
