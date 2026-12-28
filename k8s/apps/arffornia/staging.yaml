@@ -28,12 +28,12 @@ spec:
     targetRevision: HEAD
     path: k8s/config/arffornia/staging
     # Frozen during the private beta: a merge to the website's main must not restart it, nor change its
-    # database, in the middle of an evening. These are the images of its commit 8cf1073. Taken by digest,
+    # database, in the middle of an evening. These are the images of its commit 40e7f4d. Taken by digest,
     # they replace the tag `main` everywhere, the seed Job included.
     kustomize:
       images:
-        - ghcr.io/arffornia/arffornia_website@sha256:0d57f554141ce29c9589ef815c02804d959805f04d1c2250294d4502b4d661f5
-        - ghcr.io/arffornia/nginx_arffornia_website@sha256:0d020a4841e655ae25dafd4e6d6f4865761f3bb1026dc3de7af0bd9454cf4e74
+        - ghcr.io/arffornia/arffornia_website@sha256:59adc19d654155493adbb51f1a5326e349cfe8c2a0564c117d615249bb57dcfd
+        - ghcr.io/arffornia/nginx_arffornia_website@sha256:038ae52082f04081a7d6a24113450a163f2131b66e6dd36bea43e5d1c6dba356
   destination:
     name: in-cluster
     namespace: arffornia-staging

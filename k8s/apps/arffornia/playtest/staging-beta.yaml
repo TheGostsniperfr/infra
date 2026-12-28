@@ -21,8 +21,8 @@ spec:
       # A change of either one restarts the server on that version. Keep them equal to the ones of
       # pack-files in k8s/config/arffornia/staging/kustomization.yaml, which the launchers install.
       commonAnnotations:
-        playtest.arffornia.com/provisioning-ref: "0000000000000000000000000000000000000000"
-        playtest.arffornia.com/mod-tag: v0.0.0
+        playtest.arffornia.com/provisioning-ref: "c0ed1e897191f0a8f5b6576b7d0ff83beb8a43ba"
+        playtest.arffornia.com/mod-tag: v1.1.0
   destination:
     name: in-cluster
     namespace: arffornia-slot
