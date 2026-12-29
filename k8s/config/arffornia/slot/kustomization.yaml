@@ -11,6 +11,7 @@ resources:
   - secret.yaml
   - service-lb.yaml
   - networkpolicy.yaml
+  - monitoring.yaml
   - offhours-guard.yaml
 
 components:

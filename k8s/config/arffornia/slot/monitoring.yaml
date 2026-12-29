@@ -1,0 +1,65 @@
+# Metrics of the private beta server, for the dashboard "Arffornia Beta" and ../proxy/rules.yaml.
+# A Service of its own, so that watching the server never restarts it: the ports are open in the game
+# already, and the pod does not have to declare them.
+#   19565  Minecraft Prometheus Exporter: ticks, chunks, entities, JVM
+#   19566  the Arffornia mod: failed calls to the website, objectives not saved there yet
+apiVersion: v1
+kind: Service
+metadata:
+  name: slot-metrics
+  labels:
+    app.kubernetes.io/name: slot-metrics
+spec:
+  clusterIP: None
+  selector:
+    app: arffornia-slot-minecraft
+  ports:
+    - name: http-metrics
+      port: 19565
+      targetPort: 19565
+    - name: mod-metrics
+      port: 19566
+      targetPort: 19566
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: slot-metrics
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: slot-metrics
+  endpoints:
+    - port: http-metrics
+      interval: 30s
+      metricRelabelings:
+        # One series per player name, kept 30 days: the player count comes from the ping instead.
+        - sourceLabels: [__name__]
+          regex: mc_player_list
+          action: drop
+    - port: mod-metrics
+      interval: 30s
+---
+# The namespace denies every other ingress (k8s/config/kyverno/policy/arffornia-envs.yaml).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-prometheus
+spec:
+  podSelector:
+    matchLabels:
+      app: arffornia-slot-minecraft
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - protocol: TCP
+          port: 19565
+        - protocol: TCP
+          port: 19566
