@@ -3,7 +3,7 @@ routes:
     hostnames:
       - "staging.arffornia.com"
     rules:
-      # The pack from main with the edge mod, for the beta launcher's Staging environment.
+      # The promoted pack and mod (`beta`), for the beta launcher's Staging environment.
       - matches:
           - path:
               type: PathPrefix

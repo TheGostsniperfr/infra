@@ -1,6 +1,6 @@
 # staging.arffornia.com (spec 016, phase 2): the website from main (image tag `main`) on seed data
-# only (E2ESeeder), with its own Postgres and no prod secret. /pack/ serves the pack from main with
-# the `edge` mod, for the beta launcher's Staging environment.
+# only (E2ESeeder), with its own Postgres and no prod secret. /pack/ serves the promoted
+# pack and mod (`beta`), for the beta launcher's Staging environment.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
@@ -43,7 +43,8 @@ helmCharts:
     valuesFile: values-secure-route.yaml
 
 patches:
-  # pack-files: what the beta launcher's Staging environment gets (main, with the edge mod).
+  # pack-files: what the beta launcher's Staging environment gets. Same values as its
+  # server (k8s/apps/arffornia/playtest/staging-beta.yaml).
   - target:
       kind: Deployment
       name: pack-files
@@ -51,8 +52,8 @@ patches:
       - op: add
         path: /spec/template/metadata/annotations
         value:
-          playtest.arffornia.com/provisioning-ref: refs/heads/main
-          playtest.arffornia.com/mod-tag: edge
+          playtest.arffornia.com/provisioning-ref: refs/heads/beta
+          playtest.arffornia.com/mod-tag: beta
   # The chart's helm-test Pod (busybox) is not deployed: Kyverno allows only Arffornia images here.
   - target:
       kind: Pod
