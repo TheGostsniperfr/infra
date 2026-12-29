@@ -25,6 +25,7 @@ script has its own tests, run by CI: `evening.test.sh`.
 - A failed backup raises the alert `MinecraftBackupFailed`, a night without one `BetaBackupMissing`. A server that stops answering raises
   `MinecraftServerUnreachable`. The others: below 10 ticks per second, Java memory full, crash report, progression not saved.
 - Kept: the 30 newest in `evenings/`, by count, never by age. `keep/` is never cleaned.
+- Game logs and crash reports (IP addresses, chat) are deleted after 30 days, just before the nightly backup.
 - Not in a backup: the website's `sessions` table (everyone logs in again after a restore), the guest list, the bans and the LuckPerms ranks.
 - Argo CD never deletes the two volumes (`Prune=false,Delete=false`).
 

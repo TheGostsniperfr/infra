@@ -199,6 +199,15 @@ retention() {
   equal "$(backups evenings)" "$keep"
 }
 
+old_logs() {
+  mkdir -p "$DATA_DIR/logs" "$DATA_DIR/crash-reports"
+  touch -d '31 days ago' "$DATA_DIR/logs/old.log.gz" "$DATA_DIR/crash-reports/old.txt" "$DATA_DIR/world/region/r.1.0.mca"
+  touch -d '28 days ago' "$DATA_DIR/logs/recent.log.gz"
+  touch "$DATA_DIR/logs/latest.log"
+  run_until '[ "$(backups evenings)" = 1 ] && [ ! -e "$DATA_DIR/crash-reports/old.txt" ]' || fail "$(cat "$T/run.log")" || return 1
+  equal "$(ls "$DATA_DIR/logs" | paste -sd' ')" 'latest.log recent.log.gz' && equal "$(regions "$DATA_DIR/world")" 300
+}
+
 list_flags_missing_night() {
   old_backup 20270110-050000
   echo '2027-01-13 14:00' > "$T/now"
@@ -315,6 +324,7 @@ check 'run: tries again when the database was not ready' database_late
 check 'run: says so when the console never answers' console_never_answers
 check 'run: gives the saves back after a killed backup' sidecar_killed
 check 'run: keeps more nights than the longest booking' retention
+check 'run: deletes game logs after 30 days, and nothing else' old_logs
 check 'list: shows version and age, and warns about a missing night' list_flags_missing_night
 check 'restore: puts both back and keeps the previous world and database' restore_both
 check 'restore: can be undone' restore_undo
