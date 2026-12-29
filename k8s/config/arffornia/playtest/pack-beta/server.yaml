@@ -53,6 +53,10 @@ spec:
             # do not need it: a player cannot break them.
             - name: SPAWN_PROTECTION
               value: "0"
+          # The startup probe already waits for the game. The chart's 150 s on top kept the port closed
+          # for two minutes after the game was ready (restart of 2026-12-29).
+          readinessProbe:
+            initialDelaySeconds: 0
           lifecycle:
             preStop:
               exec:
