@@ -24,7 +24,7 @@ Retention is by **count**, never by age. Starting the cluster after months off d
 | Setting (in `k8s/config/arffornia/server/overlays/arcane/patch-values.yaml`) | Default | Meaning |
 |---|---|---|
 | `mcbackup.extraEnv.PRUNE_BACKUPS_COUNT` | `14` | Daily archives kept in `/backups` (the newest N files) |
-| `mcbackup.extraEnv.MONTHLY_KEEP` | `0` | Monthly copies kept in `/backups/monthly`. `0` = keep forever, `12` = one year |
+| `mcbackup.extraEnv.MONTHLY_KEEP` | `12` | Monthly copies kept in `/backups/monthly`, the newest N files: one year of play. `0` = keep forever |
 | `mcbackup.extraEnv.VERIFY_BACKUP` | `true` | Read each archive back before trusting it (one extra read of the archive on the NAS) |
 | `mcbackup.pruneBackupsDays` | `0` | Age-based pruning. Keep it at `0`: a positive value brings back "a long shutdown deletes everything" |
 
