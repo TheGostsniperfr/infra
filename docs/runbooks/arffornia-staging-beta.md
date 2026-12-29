@@ -58,8 +58,8 @@ Backup **tested locally**; promotion **not tested**.
 4. `k -n $NS rollout restart $D`, then `k -n $NS rollout status $D --timeout=15m`.
 5. Join and look at a known base.
 
-**Go back:** the same steps with the previous commits. For the pack, `git push --force-with-lease`. The world is not
-rolled back: blocks and items that the older mod does not know are lost, so restore the backup of step 1 if there are any.
+**Go back:** the same steps with the previous commits. For the pack,
+`git fetch origin && git push --force-with-lease origin <commit>:refs/heads/beta`. The world is not rolled back: blocks and items that the older mod does not know are lost, so restore the backup of step 1 if there are any.
 
 **Stricter, for one evening:** pin a pack commit and the mod tag `beta-<first 12 characters of its commit>`, which is never
 rewritten, in the two places of the table above. Nothing can change then without a PR.
