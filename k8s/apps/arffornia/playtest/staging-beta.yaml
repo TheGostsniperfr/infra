@@ -18,11 +18,13 @@ spec:
     targetRevision: HEAD
     path: k8s/config/arffornia/playtest/pack-beta
     kustomize:
-      # A change of either one restarts the server on that version. Keep them equal to the ones of
-      # pack-files in k8s/config/arffornia/staging/kustomization.yaml, which the launchers install.
+      # `beta` is a branch of the pack and a pre-release of the mod that only move when someone promotes
+      # them. Moving them changes nothing here, so the server needs a restart to follow (runbook).
+      # A change of either value restarts the server. Keep them equal to the ones of pack-files in
+      # k8s/config/arffornia/staging/kustomization.yaml, which the launchers install.
       commonAnnotations:
-        playtest.arffornia.com/provisioning-ref: refs/heads/main
-        playtest.arffornia.com/mod-tag: edge
+        playtest.arffornia.com/provisioning-ref: refs/heads/beta
+        playtest.arffornia.com/mod-tag: beta
   destination:
     name: in-cluster
     namespace: arffornia-slot

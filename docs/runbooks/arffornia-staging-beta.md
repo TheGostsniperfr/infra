@@ -12,7 +12,7 @@ script has its own tests, run by CI: `evening.test.sh`.
 | What | Where |
 |---|---|
 | Server | app `arffornia-staging-beta`, `k8s/config/arffornia/playtest/pack-beta`, namespace `arffornia-slot` |
-| Versions | pack commit and mod tag: annotations of that app, and of `pack-files` in `k8s/config/arffornia/staging/kustomization.yaml`. Always change both |
+| Versions | `beta`: a branch of Arffornia_Provisioning and a pre-release of Arffornia_Mods, moved only by hand. Named in the annotations of that app, and of `pack-files` in `k8s/config/arffornia/staging/kustomization.yaml`. Always change both |
 | World, guest list, ranks | Longhorn volume `slot-evenings-data`, 20 GiB |
 | Backups | NAS, `raid5_proxmox/arffornia/backups/slot` |
 
@@ -48,10 +48,21 @@ then `kick <name>`. Not `ban-ip`: while the service of the server is not `extern
 
 ## Update on purpose
 
-1. Tell the players what changes. Do it when nobody plays.
-2. `evening now`, and note the name it prints.
-3. One PR here with the new pack commit and mod release, in the two places of the table above.
-4. Join and look at a known base. Backup **tested locally**; update **not tested**.
+No PR here. Launchers install the new build as soon as it is promoted, the server only when it restarts: do both in a row.
+Backup **tested locally**; promotion **not tested**.
+
+1. `console list`: nobody plays. Then `evening now`, and note the name it prints with the commit of the mod
+   (`gh release view beta -R Arffornia/Arffornia_Mods`) and of the pack: the backup only says `beta`.
+2. Mod: `gh workflow run promote-beta.yml -R Arffornia/Arffornia_Mods -f commit=<commit of edge, 40 characters>`, and wait for it to succeed.
+3. Pack, only if it changed: `git push origin <commit>:refs/heads/beta` in Arffornia_Provisioning, then wait 5 minutes, the cache of raw GitHub.
+4. `k -n $NS rollout restart $D`, then `k -n $NS rollout status $D --timeout=15m`.
+5. Join and look at a known base.
+
+**Go back:** the same steps with the previous commits. For the pack,
+`git fetch origin && git push --force-with-lease origin <commit>:refs/heads/beta`. The world is not rolled back: blocks and items that the older mod does not know are lost, so restore the backup of step 1 if there are any.
+
+**Stricter, for one evening:** pin a pack commit and the mod tag `beta-<first 12 characters of its commit>`, which is never
+rewritten, in the two places of the table above. Nothing can change then without a PR.
 
 ## Go back to a backup
 
@@ -69,7 +80,8 @@ Everyone loses what they did since the backup, on the server and on the website.
    k -n arffornia-slot wait --for=delete pod -l app=arffornia-slot-minecraft --timeout=6m
    k -n arffornia-staging scale deploy/arffornia-website-chart --replicas=0
    ```
-2. If the version changed since the backup, put the old one back first, with a PR. `evening list` shows the version of each backup.
+2. If the version changed since the backup, promote the old one back first ("Update on purpose", steps 2 and 3). `evening list` shows `beta` for
+   every backup made on that channel: the commits are the ones noted at the update.
 3. Restore. The script checks the backup, saves the current state, then replaces both. **Tested locally.** It only runs in this pod:
    beside the server it refuses. The path is relative to this repository.
    ```sh
