@@ -35,15 +35,16 @@ spec:
     version: "17"
   # Measured 2026-11 over 7 days: master RSS peaked at 340Mi and the working set (RSS + page
   # cache) hit the old 500Mi limit, with major page faults; the 500m CPU limit throttled every
-  # instance up to 64% of the time. 768Mi leaves ~50% over the RSS peak. Spilo sizes
-  # shared_buffers from the memory limit (~150MB here). Without a CPU limit the operator
+  # instance up to 64% of the time. 768Mi was then too small for the leader during the 01:00
+  # backup: OOMKilled and failed over on 2026-12-30, same restart at the same minute the day before. Spilo sizes
+  # shared_buffers from the memory limit (~200MB here). Without a CPU limit the operator
   # applies default_cpu_limit, which is 1 anyway: written down to make it visible.
   # Memory budget: docs/capacity/memory-budget.md
   podPriorityClassName: platform-critical
   resources:
     limits:
       cpu: "1"
-      memory: 768Mi
+      memory: 1Gi
     requests:
       cpu: 100m
       memory: 256Mi
@@ -104,6 +105,12 @@ spec:
 
     - name: BACKUP_NUM_TO_RETAIN
       value: "90"
+
+    # The backup runs inside the memory limit of PostgreSQL. Spilo defaults this to the CPU count
+    # of the node (8 on worker-01): fewer parallel uploads, fewer buffers in RAM.
+    # https://github.com/zalando/spilo/blob/master/postgres-appliance/scripts/configure_spilo.py
+    - name: WALG_UPLOAD_CONCURRENCY
+      value: "2"
 
     - name: WAL_S3_BUCKET
       value: "postgres-backups"
